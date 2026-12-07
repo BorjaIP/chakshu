@@ -2,34 +2,89 @@
 
 **The eye that reads what [Medha](https://github.com/BorjaIP/medha) kept.**
 
-A read-only recall command for a folder of Markdown. Give it a question; it prints the notes
-and the tasks that answer it, and it says when they do not answer it at all.
+Ask your Markdown vault a question. Get back the notes that answer it, with the line to
+cite — and one word you cannot fake: whether they answer it at all.
 
-Chakshu is the reader half of a two-part system. Medha records what was asked, who ran it and
-where the evidence is. Chakshu reads what is known, over the same plain files, and refuses to
-pretend that an empty result is an answer.
+```
+$ chakshu ask "how does chunking affect retrieval"
+chakshu: 2 note(s) · 3/3 terms · 972 scanned
+
+1. articles/webs/Modular RAG and RAG Flow.md:20 · Modular RAG
+   > Modular RAG organises a system as module types → modules → operators…
+
+2. wiki/queries/state-of-rag.md:26 · State of RAG
+   > **Indexing and chunking.** Chunks lose meaning without context…
+
+coverage: yes (3/3 terms · best note 1.00)
+```
+
+```
+$ chakshu ask "receta de paella valenciana"
+coverage: none (1/2 terms · best note 0.50) — the store cannot answer this.
+```
+
+That second line is the whole point. Every search tool in this space returns a list and
+shuts up; an agent then builds an answer on top of notes that only half-match, and nothing
+in the loop says stop. Chakshu says stop.
 
 ## What it does
 
-- Walks a folder of Markdown — any vault, any editor — and the Medha ledgers inside it.
-- Prints the hits with their path and section, so the answer can be cited.
-- Prints a verdict: **coverage** (these notes justify an answer) or **none** (the store cannot
-  answer, and the agent has to say so).
-- Exits with a status a hook can read.
+- Walks a folder of Markdown — any vault, any editor, nested folders, frontmatter, headings, wikilinks.
+- Ranks the notes against the **whole question**, not a keyword salad.
+- Returns path, line and a quotable snippet, so the answer can be cited.
+- Prints a verdict, **coverage yes or none**, and exits `0` or `3` so a hook or a script can act on it.
 
-## What it does not do
+## What it refuses
 
-- No writes. Chakshu never edits a note, a task or a receipt.
-- No index to keep fresh, no embeddings, no database, no daemon, no port.
-- No copy of the store. There is one copy of your notes and it is yours.
+- **No writes.** It never edits a note, a task or a receipt. It opens files for reading and nothing else.
+- **No index.** No embeddings, no database, no daemon, no port. There is nothing to rebuild and nothing to go stale.
+- **No copy.** One copy of your notes, the one you already have. Delete Chakshu and your vault is untouched.
+- **No search box.** It is not a UI. It is a command an agent runs before it answers.
+
+## Try it
+
+```bash
+git clone https://github.com/BorjaIP/chakshu && cd chakshu
+python3 hermes/recall.py ask "what did I decide about caching" --root ~/notes
+```
+
+No dependencies. Python 3.10+, standard library only. Under a second on a 972-note vault.
+
+## Three ways to use it
+
+| You are | Use | Install |
+|---|---|---|
+| Any agent (Claude Code, Codex, Hermes, Cursor) | the [skill](skill/README.md) | copy `SKILL.md` into your skills folder |
+| A terminal | the CLI | `python3 hermes/recall.py ask …` |
+| Hermes | the [plugin](hermes/README.md) | `hermes plugins install BorjaIP/chakshu#hermes` |
+
+One algorithm, three doors, no duplicated logic.
+
+## Why this one
+
+There are dozens of "Obsidian + AI" projects. Three things are different here, and only three:
+
+1. **A verdict, not a list.** `basic-memory`, `hwiki`, `grounded-recall`, Smart Connections and friends rank results. None of them decides *"the store does not answer this"*, which is the only sentence that stops an agent from inventing.
+2. **The vault is the only truth.** No index to sync, no graph to rebuild, no second database to drift. Edit a note in Obsidian and the next question sees it, with no ingestion step.
+3. **It answers one question.** It is not a memory layer, a task board or an agent framework. It reads and reports. [Medha](https://github.com/BorjaIP/medha) keeps the record of what was done; Chakshu reads what is known. Two tools, two jobs, no overlap.
+
+## The names
+
+**Medha** (मेधा) is the Vedic goddess of retentive memory: she keeps the record.
+**Chakshu** (चक्षु) is the faculty of sight — seeing, and knowing what cannot be seen.
+
+> Medha holds the record. Chakshu reads it.
+
+The contract between the five parts of the system is one page:
+[medha/docs/boundaries.md](https://github.com/BorjaIP/medha/blob/main/docs/boundaries.md).
 
 ## Status
 
-Design stage. The contract between the parts — five of them, one owner each — lives in
-[`medha/docs/boundaries.md`](https://github.com/BorjaIP/medha/blob/main/docs/boundaries.md).
-The implementation lands next. The language is not decided yet: it has to install with one line on Linux, macOS and Windows, and it must not bring a runtime of its own.
+0.1.0 — works, tested, and run daily against a 972-note vault. Python for now: one file, no
+dependencies, Linux, macOS and Windows.
 
-> Medha holds the record. Chakshu reads it.
+Written up on the blog: *why I don't have an agent memory plugin* — the post links to this
+repo and to Medha, and both link back.
 
 ## License
 
