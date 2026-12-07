@@ -1,0 +1,16 @@
+{"q": "How should documents be chunked before embedding?", "expect": "covered", "path": "rag/chunking.md"}
+{"q": "Does reranking improve retrieval quality?", "expect": "covered", "path": "rag/reranking.md"}
+{"q": "What is the Kafka retention policy?", "expect": "covered", "path": "infra/kafka-retention.md"}
+{"q": "How do we back up the database?", "expect": "covered", "path": "infra/backups.md"}
+{"q": "Why did we choose Postgres?", "expect": "covered", "path": "decisions/adr-001-postgres.md"}
+{"q": "What happened in the cache incident?", "expect": "covered", "path": "ops/incidents/2026-03-cache.md"}
+{"q": "How does the hiring loop work?", "expect": "covered", "path": "people/hiring.md"}
+{"q": "Que tipo de IVA aplica a los servicios?", "expect": "covered", "path": "finance/vat.md"}
+{"q": "What is our Kafka partitioning strategy for tenants?", "expect": "partial", "path": null}
+{"q": "How do we rotate the restic encryption key?", "expect": "partial", "path": null}
+{"q": "How do we tune Postgres replication lag?", "expect": "partial", "path": null}
+{"q": "When should I fertilise the pothos in winter?", "expect": "partial", "path": null}
+{"q": "What is our policy on contractor equity?", "expect": "none", "path": null}
+{"q": "How many vacation days do new joiners get?", "expect": "none", "path": null}
+{"q": "How do I renew Kubernetes ingress certificates?", "expect": "none", "path": null}
+{"q": "Receta de paella valenciana con azafran", "expect": "none", "path": null}

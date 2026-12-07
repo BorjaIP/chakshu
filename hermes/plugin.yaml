@@ -1,12 +1,13 @@
 name: chakshu
-version: 0.1.0
+version: 0.2.0
 description: >
   Chakshu's agent side: read the user's Markdown vault as evidence. `chakshu_ask` finds the
-  notes that answer a question and returns them with the path and line to cite, plus a
-  verdict the model cannot invent — `coverage: yes` with the notes that justify it, or
-  `coverage: none` when the store cannot answer, so it says so instead of making something up.
-  Read-only: no index, no database, no daemon, no network. The vault is the one in
-  ~/.config/chakshu/config.md, $CHAKSHU_ROOT, or the `root` argument of the call.
+  notes that answer a question and returns them with the path and line to cite, plus a verdict
+  the model cannot invent — `covered` with the notes that justify it, `partial` when there are
+  related notes but none answers, or `none` when the store cannot answer at all, so it says so
+  instead of making something up. Read-only: no index, no database, no daemon, no network.
+  The optional hook is off by default. The vault is the `vault` setting, $CHAKSHU_ROOT,
+  ~/.config/chakshu/config.md, or the `root` argument of the call.
 manifest_version: 2
 requires_hermes: ">=0.23.0"
 author: Borja Irigoyen
@@ -16,4 +17,18 @@ tags: [notes, obsidian, markdown, memory, recall]
 capabilities: []
 provides_tools:
   - chakshu_ask
-provides_hooks: []
+provides_hooks:
+  - pre_llm_call
+config_schema:
+  vault:
+    type: string
+    default: ""
+    description: Default folder of Markdown to read.
+  auto_hook:
+    type: boolean
+    default: false
+    description: Inject a coverage block before every turn. Off by default on purpose.
+  min_coverage:
+    type: number
+    default: 0.6
+    description: Share of a question one note must hold before the verdict is `covered`.

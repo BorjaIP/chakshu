@@ -27,12 +27,16 @@ ranks nothing and a word that appears in three ranks a lot.
 - **`best`** — the share of the question's terms that the *single best note* holds.
 
 A note answers a question. The vault does not — unless a digest note does it for the vault,
-and then that note is the one with the high `best`. So the verdict is `best`:
+and then that note is the one with the high `best`. So the verdict is `best`, in three bands:
 
 ```
-verdict = yes   if best >= 0.6
-verdict = none  otherwise
+covered   best >= 0.6     one note holds the question
+partial   0.35 <= best < 0.6   related notes, no answer
+none      best < 0.35     the store does not touch it
 ```
+
+`partial` is not decoration: without it every "related but not an answer" question has to be
+called `covered`, and the false-coverage rate in the [eval](eval.md) doubles.
 
 ## Why this rule
 

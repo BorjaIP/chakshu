@@ -21,6 +21,9 @@ coverage: yes (3/3 terms · best note 1.00)
 ```
 $ chakshu ask "receta de paella valenciana"
 coverage: none (1/2 terms · best note 0.50) — the store cannot answer this.
+
+$ chakshu ask "how do we rotate the restic key"
+coverage: partial (4/4 terms · best note 0.75) — related notes, but none answers this.
 ```
 
 That second line is the whole point. Every search tool in this space returns a list and
@@ -49,6 +52,16 @@ python3 hermes/recall.py ask "what did I decide about caching" --root ~/notes
 ```
 
 No dependencies. Python 3.10+, standard library only. Under a second on a 972-note vault.
+
+**Measured, not claimed** — sixteen questions over a ten-note fixture, including four the
+vault cannot answer:
+
+```
+recall@1 0.88 · answer precision 0.88 · abstention 0.88 · false coverage 0.12
+```
+
+Every failure is listed in [docs/eval.md](docs/eval.md). No other project in this space
+publishes how often it claims an answer it does not have.
 
 ## Three ways to use it
 
@@ -80,8 +93,8 @@ The contract between the five parts of the system is one page:
 
 ## Status
 
-0.1.0 — works, tested, and run daily against a 972-note vault. Python for now: one file, no
-dependencies, Linux, macOS and Windows.
+0.2.0 — works, tested, and run daily against a 972-note vault. Three verdicts, sixteen unit
+tests, one eval. Python for now: one file, no dependencies, Linux, macOS and Windows.
 
 Written up on the blog: *why I don't have an agent memory plugin* — the post links to this
 repo and to Medha, and both link back.
