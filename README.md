@@ -27,7 +27,7 @@ pretend that an empty result is an answer.
 
 Design stage. The contract between the parts — five of them, one owner each — lives in
 [`medha/docs/boundaries.md`](https://github.com/BorjaIP/medha/blob/main/docs/boundaries.md).
-The implementation lands next, in Python, with the standard library only.
+The implementation lands next. The language is not decided yet: it has to install with one line on Linux, macOS and Windows, and it must not bring a runtime of its own.
 
 > Medha holds the record. Chakshu reads it.
 
