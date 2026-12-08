@@ -6,6 +6,8 @@
 the question, with the line to cite. When the vault does not cover it, it says so instead of
 padding the answer. Read-only, no index, nothing leaves your disk.
 
+> One word you cannot fake: whether the notes answer the question at all.
+
 ```
 $ chakshu ask "how does chunking affect retrieval"
 chakshu: 2 note(s) · 3/3 terms · 972 scanned
