@@ -2,16 +2,9 @@
 
 # Chakshu
 
-**An answer you can check, or an honest no.**
-
-Ask your Markdown vault a question. Get back the notes that answer it, with the line to
-cite — and one word you cannot fake: whether they answer it at all.
-
-## Chakshu
-
 **The only search that says no.** Chakshu searches your Markdown vault and returns the notes that answer
-the question, with the line to cite. When the vault does not cover it, it says so instead of padding the
-answer. Read-only, no index, nothing leaves your disk.
+the question, with the line to cite. When the vault does not cover it, it says so instead of
+padding the answer. Read-only, no index, nothing leaves your disk.
 
 ```
 $ chakshu ask "how does chunking affect retrieval"
