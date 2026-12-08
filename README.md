@@ -1,6 +1,6 @@
 # Chakshu
 
-**The eye that reads what [Medha](https://github.com/BorjaIP/medha) kept.**
+**An answer you can check, or an honest no.**
 
 Ask your Markdown vault a question. Get back the notes that answer it, with the line to
 cite — and one word you cannot fake: whether they answer it at all.

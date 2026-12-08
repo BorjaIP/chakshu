@@ -1,6 +1,6 @@
 ---
 name: chakshu
-description: Search my Markdown vault for the notes that answer a question, and say when nothing does.
+description: Search a Markdown vault for the notes that answer a question, and say when nothing does.
 ---
 
 # Chakshu
