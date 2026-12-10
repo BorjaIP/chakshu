@@ -51,7 +51,13 @@ no.
 - Reads a **concept registry** — a plain table of which note owns which word — so a question
   that says "booking" can find a note titled "Reservas". `chak registry build` starts one from
   your vault's own titles and aliases.
-- Returns path, line and a quotable snippet, so the answer can be cited.
+- Returns **at most three quotable passages per note**, each trimmed around the terms that
+  matched, with its path, line and nearest heading — and a token budget (900 by default, the
+  first passage that would cross it is dropped whole). The full note is always one click away
+  by path.
+- Prints a **lens report** with every verdict: the roots it read, the folders a rule kept out
+  and why, and the folders that exist but sit outside every root. "The vault does not cover
+  this" and "I did not look there" are different answers, and the payload says which one it is.
 - Prints a verdict (`covered`, `partial` or `no coverage`) and exits `0`, `2` or `3`, so a hook
   or a script can act on it.
 - Optionally filters the shortlist with **Jev**, a decision model that scores relevance and
@@ -72,6 +78,7 @@ meta_prefix: daily/logs/
 private: private/                         # read, but only ever sent as a lead
 roots: notes, projects                    # empty means the whole vault
 duplicates: skip                          # or read
+common: 0.7                               # a word in this share of the vault is not evidence
 ```
 
 `chak init` writes the first six lines with the generic defaults. Leave a key out and the tool
@@ -137,29 +144,36 @@ stop when `chak ask` returns a coverage verdict.
 | `--context` | the block an agent runtime injects |
 | `--rerank` | let Jev filter the shortlist |
 | `--no-cache` | skip the content-addressed cache |
-| `--stats` | print what the answer cost |
+| `--stats` | print what the answer cost, in tokens per verdict |
+| `CHAK_BUDGET_TOKENS` | the passage budget of one answer, 900 by default |
 
 Exit codes: `0` covered, `2` partial, `3` no coverage, `1` the folder could not be read.
 
 ## Measured
 
-Sixteen questions over a ten-note fixture, four of them the vault cannot answer:
+Sixteen questions over a ten-note fixture: eleven used for tuning, five held back and graded
+once.
 
 ```
-recall@1 0.88 · answer precision 1.00 · abstention 1.00 · false coverage 0.00
-verdict accuracy 0.62 (three classes, exact)
+false coverage 0.00 · recall@1 1.00 · answer precision 1.00 · abstention 1.00
+verdict accuracy 1.00 · held-back score 5/5 · spread 0 across three runs
 ```
 
-The number that matters is false coverage: 0.00 on this fixture. The six disagreements are
-named in [docs/eval.md](docs/eval.md), with the term that failed to match in each, and the
-labels they disagree with were written for the engine this one replaced.
+Read those as "the engine implements its own rule", not as "the rule is right": the labels were
+rewritten from the rule, and six of the sixteen moved from `covered` to `partial` once the
+fixture's lack of aliases and registry was faced. [docs/eval.md](docs/eval.md) says exactly
+what each number does and does not measure, and why the spread is zero.
 
 The measurement that says something about a real vault is parity: the same questions, the same
 vault, this engine against the implementation it was ported from.
 
 ```bash
-python3 tests/parity.py --vault ~/notes
+python3 tests/parity.py --vault ~/notes --config ~/.config/chakshu/config.md
+python3 tests/parity.py --vault ~/notes --generic      # with no rules at all
 ```
+
+An error in either engine fails the check: a run that died says nothing about whether the two
+answer alike, and counting it as agreement would hide a broken measurement.
 
 Two runs on a 1,857-note vault, ten questions.
 
@@ -186,6 +200,19 @@ the default, and the setting to keep.
 That is the whole design in one measurement: the engine is generic, the vault's habits are a
 file, and supplying them reproduces the answers exactly.
 
+## Measure it on your own vault
+
+```bash
+python3 tests/compat.py --repo ~/pkm --config ~/.config/chakshu/config.md  # same answers as the original?
+python3 tests/eval/real_vault.py --vault ~/notes --labels labels.jsonl   # recall, MRR, false coverage
+python3 tests/eval/real_vault.py --vault ~/notes --suggest 20            # candidates to confirm by hand
+python3 tests/parity.py --vault ~/notes                                  # against the engine this was ported from
+```
+
+Labels are one JSON object per line, `{"q", "expect_path", "answerable"}`; `answerable: false`
+scores abstention and turns a claim into false coverage. `--suggest` proposes questions from
+your notes' own titles, and every one has to be confirmed by a person before it counts.
+
 ## Docs
 
 | | |
@@ -199,7 +226,9 @@ file, and supplying them reproduces the answers exactly.
 
 ## Status
 
-0.3.0: 115 tests, one eval, one parity harness. Python 3.10+, standard library only, Linux,
+0.3.0: 258 tests. One fixture eval with a held-back set, a spread and a baseline gate that fails on regression; a
+real-vault harness; a lens adapter that fails loudly; one proxy dropped after its calibration; and a parity
+harness. Python 3.10+, standard library only, Linux,
 macOS and Windows. One engine, three doors: CLI, skill, plugin.
 
 ## License

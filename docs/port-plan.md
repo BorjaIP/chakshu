@@ -31,6 +31,20 @@ the port: [port-contract.md](port-contract.md).
 | 17 | Strip every vault-specific default; rules come from one settings file | parent | done |
 | 18 | `tests/test_generality.py` — no vault folder, no absolute path, rules only from config | parent | done — 6 tests |
 | 19 | Parity twice: with this vault's rules, and with none | parent | done — 10/10 and 8/10 |
+| 20 | `answer-under-a-budget` — three passages per note, 900-token cap, whole passages only | agent A | done |
+| 21 | `passages-are-data` — every passage quoted as data, frame unbreakable | agent A | done |
+| 22 | `cost-of-one-recall` — tokens per verdict in the payload and in `--stats` | agent A | done |
+| 23 | `what-the-lens-cannot-see` — searched / excluded / missing / outside, plus a stderr warning | agent B | done |
+| 24 | `four-failure-classes-as-tests` — the four real incidents, frozen as fixtures | agent C | done |
+| 25 | `false-coverage-first` — the docs lead with the number that says how often it is wrong | parent | done |
+| 26 | `eval-three-runs` — median and spread per metric, `--repeat` | agent A | done — spread 0, deterministic |
+| 27 | `held-back-questions` — five reserved questions, and a runner that only sees them | agent B | done — 5/5 |
+| 28 | `calibrate-the-metric` — one evidence proxy, and ten answers labelled by hand before it ships | agent C + Borja | done — calibrated 3/10, rejected and dropped |
+| 29 | Re-label the sixteen fixture questions against the ported rule | agent B | done — six moved, reasons written |
+| 30 | Citable answers — quote the summary when no passage carries a term; `covered` needs text | agent A | done — 13 tests, the three defects quote now |
+| 31 | `eval-on-a-real-vault` — labelled questions against any vault, from the repo | agent B | done — exit 1/2 gates, `--suggest` |
+| 32 | `obsidian-cli-as-a-lens` — a second lens, and a named cause when it is missing | agent C | done — exit 3, cause named, never an empty list |
+| 33 | `false-coverage-regression` — a baseline the suite fails on, raised only with a written reason | parent | done — 7 tests, gate green |
 
 ## Parity is the acceptance test
 

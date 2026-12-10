@@ -1,0 +1,4 @@
+{"q": "How does hybrid retrieval fuse BM25 and dense vectors?", "expect_path": "notes/retrieval.md", "answerable": true}
+{"q": "How is the nightly backup rotated?", "expect_path": "notes/backups.md", "answerable": true}
+{"q": "What does the onboarding checklist cover on day one?", "expect_path": "notes/onboarding.md", "answerable": true}
+{"q": "What is our policy on contractor equity?", "answerable": false}

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Chak-shu · diez respuestas que juzgar</title>
+<style>
+:root { --bg:#0a0a0a; --fg:#e6e6e6; --dim:#8f8f8f; --pink:#de73be; --line:#242424; --card:#121212; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:820px; margin:0 auto; padding:44px 24px 90px; }
+h1 { font-size:30px; margin:0 0 10px; letter-spacing:-.02em; }
+h1 span { color:var(--pink); }
+p.lead { color:var(--dim); margin:0 0 30px; font-size:16.5px; }
+.how { border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:0 0 30px; background:#0f0f0f; }
+.how p { margin:0 0 10px; }
+.how p:last-child { margin:0; }
+.how b { color:#fff; }
+.how code { color:var(--pink); font-family:ui-monospace,SFMono-Regular,monospace; font-size:14px; }
+.example { border:1px dashed var(--line); border-radius:10px; padding:12px 16px; margin:12px 0 0; font-size:15px; color:var(--dim); }
+.example b { color:var(--fg); }
+.card { border:1px solid var(--line); border-radius:14px; background:var(--card); padding:22px; margin:0 0 20px; }
+.card.done { border-color:#2f3f33; }
+.step { color:var(--dim); font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 6px; }
+.q { font-size:20px; font-weight:600; margin:0 0 14px; line-height:1.35; }
+.found { font-size:13.5px; color:var(--dim); margin:0 0 8px; }
+.where { color:var(--pink); font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; }
+blockquote { margin:0 0 10px; padding:12px 14px; border-left:3px solid #3a3a3a; background:#0b0b0b; color:#d0d0d0; font-size:16px; border-radius:0 8px 8px 0; }
+.ask { font-size:16.5px; font-weight:600; margin:18px 0 10px; color:#fff; }
+.choices { display:flex; gap:12px; flex-wrap:wrap; }
+.choice { cursor:pointer; border:1px solid var(--line); background:#0d0d0d; color:var(--fg); border-radius:10px; padding:12px 18px; font-size:16px; font-family:inherit; }
+.choice:hover { border-color:#3a3a3a; }
+.choice.yes.on { border-color:#2ea043; background:#0f1c13; color:#7ee787; }
+.choice.no.on { border-color:#a23b35; background:#1d1110; color:#ff9d95; }
+.reveal { display:none; margin:14px 0 0; color:var(--dim); font-size:14px; }
+.card.done .reveal { display:block; }
+.reveal b { color:var(--fg); font-variant-numeric:tabular-nums; }
+.footer { border:1px solid var(--line); border-radius:12px; padding:18px 20px; background:#0f0f0f; margin-top:26px; }
+.footer h2 { font-size:17px; margin:0 0 10px; }
+#status { color:var(--pink); font-size:15px; margin:10px 0 0; }
+#out { width:100%; height:200px; margin-top:12px; background:#0b0b0b; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:12px; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; }
+.copy { cursor:pointer; border:1px solid var(--pink); color:var(--pink); background:transparent; border-radius:8px; padding:8px 14px; font:inherit; font-size:14px; }
+</style></head><body><main>
+<h1>Diez respuestas de tu buscador, <span>para juzgar</span></h1>
+<p class="lead">Esto no es un examen: es un control de calidad de una medida automática. Tú solo
+haces de juez, una respuesta cada vez, sin cuentas ni vocabulario técnico.</p>
+
+<div class="how">
+  <p><b>Qué haces en cada tarjeta.</b> Arriba está la pregunta que se le hizo al buscador y el
+  texto que encontró. Abajo, una sola pregunta para ti. Dos botones, uno u otro, nada más.</p>
+  <p><b>Qué significa «me sirve».</b> Que leyendo lo citado puedes contestar, aunque sea con una
+  frase. No importa si el estilo es malo, si es corto o si la nota era la correcta: solo si el
+  texto <i>dice</i> algo que responde.</p>
+  <p><b>Qué NO tienes que hacer.</b> No compares números ni leas las notas enteras. El número
+  aparece al final de cada tarjeta y solo después de que contestes: si no coincide contigo, eso
+  es exactamente el hallazgo.</p>
+  <div class="example">
+    <b>Ejemplo que sirve:</b> «How do we back up the database?» → el texto dice «restic takes an
+    encrypted snapshot every night, kept for thirty days» → <b>sí</b>.<br>
+    <b>Ejemplo que no sirve:</b> «How do we rotate the restic key?» → el texto dice «backups run
+    every night at 03:00» → habla de copias, no de rotar la clave → <b>no</b>.
+  </div>
+</div>
+
+
+<section class="card" data-row="1">
+  <div class="step">Pregunta 1 de 10</div>
+  <h2 class="q">What is the Medha ledger for?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">medha/ledger.md</span></div>
+  <div class="found">línea 7 · The Medha ledger</div><blockquote>Medha records what was asked, who ran it and where the evidence is, one Markdown file per project. Only the human closes a task; the agent writes the receipt.</blockquote>
+  
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="1" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="1" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.500</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="2">
+  <div class="step">Pregunta 2 de 10</div>
+  <h2 class="q">What does ADR 001 decide about Postgres?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">decisions/adr-001-postgres.md</span></div>
+  <div class="found">línea 7 · ADR 001 - Postgres over DynamoDB</div><blockquote>We chose Postgres because the queries are relational, the team already operates it and the volume fits in one primary with a read replica for two years.</blockquote>
+  
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="2" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="2" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.250</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="3">
+  <div class="step">Pregunta 3 de 10</div>
+  <h2 class="q">How should documents be chunked before embedding?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">rag/chunking.md</span></div>
+  <div class="found">línea 7 · Chunking strategies</div><blockquote>Documents are split before embedding, and the split decides what can be retrieved later. Fixed windows lose meaning at the boundary; contextual headers fix most of it because the header travels with the chunk.</blockquote>
+  <div class="found">y 1 nota(s) más, que no se muestran aquí</div>
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="3" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="3" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.750</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="4">
+  <div class="step">Pregunta 4 de 10</div>
+  <h2 class="q">What chunk size should definitions use?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">rag/chunking.md</span></div>
+  <div class="found">línea 9 · Chunking strategies</div><blockquote>Documents are split before embedding, and the split decides what can be retrieved later. Fixed windows lose meaning at the boundary; contextual headers fix most of it because the header travels with the chunk.</blockquote><div class="found">línea 12 · Chunking strategies</div><blockquote>Overlap of ten to fifteen percent avoids cutting a sentence in half without doubling the index. Chunk size follows the question: definitions want small chunks, procedures want large.</blockquote>
+  
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="4" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="4" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.750</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="5">
+  <div class="step">Pregunta 5 de 10</div>
+  <h2 class="q">How do we back up the database?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">decisions/adr-001-postgres.md</span></div>
+  <div class="found">línea 10 · ADR 001 - Postgres over DynamoDB</div><blockquote>DynamoDB was rejected for the operational cost of modelling every access pattern up front.</blockquote>
+  <div class="found">y 1 nota(s) más, que no se muestran aquí</div>
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="5" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="5" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.667</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="6">
+  <div class="step">Pregunta 6 de 10</div>
+  <h2 class="q">How do we rotate the restic encryption key?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">infra/backups.md</span></div>
+  <div class="found">línea 7 · Backups</div><blockquote>Every night restic pushes an incremental snapshot to object storage, encrypted with a key held outside the cluster. Retention is fourteen daily, eight weekly, twelve monthly.</blockquote>
+  <div class="found">y 2 nota(s) más, que no se muestran aquí</div>
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="6" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="6" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.500</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="7">
+  <div class="step">Pregunta 7 de 10</div>
+  <h2 class="q">How is the restic key rotated?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">infra/backups.md</span></div>
+  <div class="found">línea 7 · Backups</div><blockquote>Every night restic pushes an incremental snapshot to object storage, encrypted with a key held outside the cluster. Retention is fourteen daily, eight weekly, twelve monthly.</blockquote>
+  <div class="found">y 2 nota(s) más, que no se muestran aquí</div>
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="7" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="7" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.667</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="8">
+  <div class="step">Pregunta 8 de 10</div>
+  <h2 class="q">How does the hiring loop work?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">people/hiring.md</span></div>
+  <div class="found">línea 11 · The hiring loop</div><blockquote>The loop takes ten working days from first call to offer.</blockquote>
+  
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="8" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="8" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.333</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="9">
+  <div class="step">Pregunta 9 de 10</div>
+  <h2 class="q">How do interviewers give feedback in the hiring loop?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">people/hiring.md</span></div>
+  <div class="found">línea 8 · The hiring loop</div><blockquote>…Every interviewer writes feedback before the debrief so the first opinion does not anchor the room.</blockquote><div class="found">línea 11 · The hiring loop</div><blockquote>The loop takes ten working days from first call to offer.</blockquote>
+  
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="9" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="9" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.400</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+<section class="card" data-row="10">
+  <div class="step">Pregunta 10 de 10</div>
+  <h2 class="q">Que tipo de IVA aplica a los servicios?</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">finance/vat.md</span></div>
+  <div class="found">línea 7 · IVA en servicios</div><blockquote>Los servicios profesionales llevan un tipo general del veintiuno por ciento. Las entregas intracomunitarias van al cero con inversión del sujeto pasivo y hay que declararlas aparte.</blockquote>
+  
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="10" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="10" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>0.500</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>
+
+<div class="footer">
+  <h2>Cuando termines las diez</h2>
+  <p>Pulsa copiar y pega la tabla en <code>tests/eval/labels.md</code>, sustituyendo la que hay.
+  Luego corre <code>python3 tests/eval/calibrate.py</code>: con las diez contesta el acuerdo y
+  lista cada desacuerdo; con menos, se niega a publicar nada.</p>
+  <button class="copy" id="copy">Copiar la tabla</button>
+  <div id="status">0 de 10 contestadas</div>
+  <textarea id="out" readonly></textarea>
+</div>
+</main>
+<script>
+const rows = [{"n": 1, "q": "What is the Medha ledger for?", "m": "0.500"}, {"n": 2, "q": "What does ADR 001 decide about Postgres?", "m": "0.250"}, {"n": 3, "q": "How should documents be chunked before embedding?", "m": "0.750"}, {"n": 4, "q": "What chunk size should definitions use?", "m": "0.750"}, {"n": 5, "q": "How do we back up the database?", "m": "0.667"}, {"n": 6, "q": "How do we rotate the restic encryption key?", "m": "0.500"}, {"n": 7, "q": "How is the restic key rotated?", "m": "0.667"}, {"n": 8, "q": "How does the hiring loop work?", "m": "0.333"}, {"n": 9, "q": "How do interviewers give feedback in the hiring loop?", "m": "0.400"}, {"n": 10, "q": "Que tipo de IVA aplica a los servicios?", "m": "0.500"}];
+function refresh() {
+  const picks = {};
+  rows.forEach(r => {
+    const on = document.querySelector(`button.choice[data-row="${r.n}"].on`);
+    picks[r.n] = on ? on.dataset.value : "";
+    document.querySelector(`.card[data-row="${r.n}"]`).classList.toggle('done', Boolean(on));
+  });
+  const lines = ["| # | question | metric | hand (sí or no) |", "|---|---|---|---|"];
+  rows.forEach(r => {
+    lines.push(`| ${r.n} | ${r.q} | ${r.m} | ${picks[r.n]} |`);
+  });
+  document.getElementById("out").value = lines.join("\n");
+  const done = Object.values(picks).filter(Boolean).length;
+  document.getElementById("status").textContent =
+    `${done} de ${rows.length} contestadas` + (done === rows.length
+      ? " — copia la tabla y corre calibrate.py" : "");
+}
+document.querySelectorAll('button.choice').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll(`button.choice[data-row="${btn.dataset.row}"]`)
+      .forEach(other => other.classList.remove('on'));
+    btn.classList.add('on');
+    refresh();
+  });
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = document.getElementById('out').value;
+  try {
+    await navigator.clipboard.writeText(text);
+    document.getElementById('status').textContent = 'tabla copiada al portapapeles';
+  } catch (err) {
+    document.getElementById('out').select();
+    document.getElementById('status').textContent = 'selecciona y copia a mano (Ctrl+C)';
+  }
+});
+refresh();
+</script>
+</body></html>

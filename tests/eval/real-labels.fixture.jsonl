@@ -1,0 +1,4 @@
+{"q": "What is the Medha ledger for?", "expect_path": "medha/ledger.md", "answerable": true}
+{"q": "How should documents be chunked before embedding?", "expect_path": "rag/chunking.md", "answerable": true}
+{"q": "What happened in the cache incident?", "expect_path": "ops/incidents/2026-03-cache.md", "answerable": true}
+{"q": "Receta de paella valenciana con azafran", "answerable": false}
