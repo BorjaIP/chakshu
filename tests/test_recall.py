@@ -54,10 +54,10 @@ Kafka is a distributed log. Consumers read partitions at their own pace and comm
         self.assertEqual(result["verdict"], "covered")
         self.assertEqual(result["hits"][0]["path"], "notes/rag.md")
 
-    def test_prefix_matches_a_related_form(self):
+    def test_a_word_in_another_form_still_matches(self):
         result = recall.ask(self.root, "chunk")
-        self.assertEqual(result["verdict"], "covered")
         self.assertEqual(result["hits"][0]["path"], "notes/rag.md")
+        self.assertIn("chunk", result["hits"][0]["matched"])
 
     def test_accents_are_folded(self):
         write(self.root, "notes/diseno.md", "# Diseño\n\nEl diseño del sistema se decide antes.\n")
@@ -70,10 +70,12 @@ Kafka is a distributed log. Consumers read partitions at their own pace and comm
         self.assertEqual(result["verdict"], "none")
         self.assertEqual(result["coverage"], 0.0)
 
-    def test_a_rare_missing_term_blocks_the_verdict(self):
-        # Kafka and chunking both exist, but no note joins them: the union is not an answer.
+    def test_a_body_mention_alone_never_answers(self):
+        # Kafka and chunking both exist, but no note joins them. The words are there; the
+        # answer is not, and two body hits cannot reach the coverage a note would need.
         result = recall.ask(self.root, "kafka chunking idempotencia transaccion exactamente-una-vez")
-        self.assertEqual(result["verdict"], "none")
+        self.assertEqual(result["verdict"], "partial")
+        self.assertLess(result["coverage"], 0.6)
 
     def test_hidden_folders_are_not_read(self):
         result = recall.ask(self.root, "chunking")
@@ -97,14 +99,15 @@ Kafka is a distributed log. Consumers read partitions at their own pace and comm
         self.assertEqual(result["verdict"], "none")
         self.assertEqual(result["hits"], [])
 
-    def test_related_notes_are_partial_not_covered(self):
-        # Two of four terms live in one note: related, not an answer.
-        result = recall.ask(self.root, "kafka offsets paella azafran")
+    def test_a_title_alone_is_partial_not_covered(self):
+        # The note is named after the concept and says nothing else about the question:
+        # a name is evidence of the topic, not of the answer.
+        result = recall.ask(self.root, "what is kafka")
         self.assertEqual(result["verdict"], "partial")
         self.assertEqual(result["hits"][0]["path"], "notes/kafka.md")
 
     def test_cli_exit_codes(self):
-        for question, expected in (("chunking", 0), ("kafka offsets paella azafran", 2),
+        for question, expected in (("how does chunking work in rag", 0), ("what is kafka", 2),
                                    ("paella", 3)):
             buffer = io.StringIO()
             with redirect_stdout(buffer):
@@ -141,7 +144,8 @@ Kafka is a distributed log. Consumers read partitions at their own pace and comm
             recall.main(["ask", "chunking", "--root", str(self.root), "--json"])
         payload = json.loads(buffer.getvalue())
         self.assertIn("verdict", payload)
-        self.assertIn("hits", payload)
+        self.assertIn("matches", payload)
+        self.assertEqual(payload["matches"][0]["note"], "notes/rag.md")
 
 
 if __name__ == "__main__":

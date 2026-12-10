@@ -13,9 +13,12 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
-from . import recall
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from . import recall  # noqa: E402
 
 TOOLSET = "chak"
 CONFIG = Path.home() / ".config" / "chakshu" / "config.md"

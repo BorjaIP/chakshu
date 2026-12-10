@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chakshu"
-version = "0.1.0"
-description = "Read-only recall over Markdown, with a coverage verdict."
+version = "0.3.0"
+description = "Read-only recall over Markdown, with a coverage verdict: concept registry, BM25 index and an optional Jev filter."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

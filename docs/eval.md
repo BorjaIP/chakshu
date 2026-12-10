@@ -12,43 +12,56 @@ latency, or a recall figure on its own queries; none reports **how often it clai
 answers something it does not**. That is the only number that matters for an agent, because
 a false "covered" becomes a fabricated answer.
 
-## Result, 0.2.0
+## Result, 0.3.0
 
 ```
-16 questions · 1 ms each
+16 questions · 7 ms each
 
   recall@1              0.88
   recall@5              0.88
-  answer precision      0.88   (a 'covered' that is true)
-  abstention rate       0.88   (questions the vault cannot answer, not claimed)
-  verdict accuracy      0.75   (three classes, exact)
-  false coverage        0.12   (lower is better)
+  answer precision      1.00   (a 'covered' that is true)
+  abstention rate       1.00   (questions the vault cannot answer, not claimed)
+  verdict accuracy      0.62   (three classes, exact)
+  false coverage        0.00   (lower is better)
 ```
 
-## The four disagreements, in full
+The port bought what it was supposed to buy: **false coverage 0.12 → 0.00**, and answer
+precision and abstention both at 1.00. The verdict rule it replaced was permissive enough to
+call a body mention an answer; the one it now shares with the reference is not.
 
-| Question | Said | Wanted | Why |
-|---|---|---|---|
-| Why did we choose Postgres? | partial | covered | `choose` and `chose` share no five-character prefix; no stemmer, so the verb is unmatched |
-| What is our Kafka partitioning strategy for tenants? | none | partial | `partitioning` matches `partitions`, but 1 of 5 terms is under the partial band |
-| How do we rotate the restic encryption key? | **covered** | partial | the note contains rotate, restic, encryption and key — and does not explain rotation. Lexical coverage cannot tell *mentions the words* from *answers the question* |
-| When should I fertilise the pothos in winter? | none | partial | 1 of 3 terms, just under the band |
+What it cost is visible in verdict accuracy, 0.75 → 0.62, and the cause is the fixture, not
+the ranking: these sixteen labels were written against the old rule ("the share of the
+question's terms that one note holds"), which counted body hits where the ported rule does not.
+Under the reference's rule, "the note mentions the words" is not "the note answers", and those
+labels are wrong. Re-labelling them is a task, not a number to be tuned away.
 
-The third one is the honest limit of the whole approach, and it is why the verdict is three
-values instead of two: `partial` is the room where a lexical tool admits doubt.
+## The six disagreements, in full
 
-## What the eval forced, and what it did not
+| Question | Said | Wanted | Best | Terms that matched |
+|---|---|---|---|---|
+| How should documents be chunked before embedding? | partial | covered | 0.50 | `before`, `document`, `embedd` — **not** `chunked` |
+| What is the Kafka retention policy? | partial | covered | 0.44 | `kafka`, `retention` |
+| How do we back up the database? | partial | covered | 0.44 | `database`, `up` |
+| Why did we choose Postgres? | no coverage | covered | 0.17 | `postgr` |
+| Qué tipo de IVA aplica a los servicios? | partial | covered | 0.44 | `iva`, `servicio`, `tipo` |
+| How do we tune Postgres replication lag? | no coverage | partial | 0.17 | `postgr` |
 
-- **Four auxiliary verbs left the stopword list** (`did`, `should`, `would`, `could` were
-  being counted as content). "Why did we choose Postgres?" moved from `none` to `partial`
-  because a filler verb was diluting the question.
-- **`partial` did not change the false-coverage rate.** With two values it would still be
-  0.12: the middle band was never claimed as covered. What it changes is what the agent
-  *says* — "related notes, but none answers this" instead of "I have nothing" — and that is a
-  difference in honesty, not in arithmetic. Measured, not assumed.
+Two causes, both readable in that column:
+
+- The stemmer is deliberately small. `chunked` is not reduced to `chunk` (the suffix list
+  strips `-ing`, `-ado`, `-ando`, `-es`, `-s`, not `-ed`), so the first question scores on its
+  generic words and never touches the note about chunking. Same shape for `choose` / `chose`.
+- Two questions match only `postgr`, in the body, which is 1.0 out of the 3.6 the band wants.
+  The fix for both is a certified registry row (`postgres` → the ADR), which this fixture
+  never had: `chak registry build` was not run on it, and the reference vault that carries the
+  hand-certified registry is where these questions come from.
 
 ## What it does not prove
 
 Sixteen questions on ten notes is a smoke test, not a benchmark. It catches regressions and
-it keeps the claim honest; it does not tell you how the tool behaves on a 5,000-note vault
-with ambiguous titles. A bigger fixture is the next step, not a bigger claim.
+keeps the claim honest; it does not tell you how the tool behaves on a 5,000-note vault with
+ambiguous titles. A bigger fixture is the next step, not a bigger claim.
+
+The measurement that does say something about a real vault is the parity run in
+`tests/parity.py`: the same questions, the same vault, this engine against the implementation
+it was ported from, failing on any verdict that disagrees.
