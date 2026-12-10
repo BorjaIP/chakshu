@@ -57,9 +57,19 @@ def _take(argv, flag, default=None):
     return default
 
 
+def _warn_missing(config):
+    """A root the settings name and the vault lacks was never searched: say so, on stderr."""
+    missing = vault_mod.lens_report(config.root, config)["missing"]
+    if missing:
+        print("chak: no such folder in the vault: %s — not searched; the answer covers the "
+              "roots that exist." % ", ".join(missing), file=sys.stderr)
+
+
 def _vault(argv):
     root = _take(argv, "--root")
-    return vault_mod.load_config(root, _take(argv, "--config"))
+    config = vault_mod.load_config(root, _take(argv, "--config"))
+    _warn_missing(config)
+    return config
 
 
 def cmd_init(argv):

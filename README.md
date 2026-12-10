@@ -51,7 +51,13 @@ no.
 - Reads a **concept registry** — a plain table of which note owns which word — so a question
   that says "booking" can find a note titled "Reservas". `chak registry build` starts one from
   your vault's own titles and aliases.
-- Returns path, line and a quotable snippet, so the answer can be cited.
+- Returns **at most three quotable passages per note**, each trimmed around the terms that
+  matched, with its path, line and nearest heading — and a token budget (900 by default, the
+  first passage that would cross it is dropped whole). The full note is always one click away
+  by path.
+- Prints a **lens report** with every verdict: the roots it read, the folders a rule kept out
+  and why, and the folders that exist but sit outside every root. "The vault does not cover
+  this" and "I did not look there" are different answers, and the payload says which one it is.
 - Prints a verdict (`covered`, `partial` or `no coverage`) and exits `0`, `2` or `3`, so a hook
   or a script can act on it.
 - Optionally filters the shortlist with **Jev**, a decision model that scores relevance and
@@ -72,6 +78,7 @@ meta_prefix: daily/logs/
 private: private/                         # read, but only ever sent as a lead
 roots: notes, projects                    # empty means the whole vault
 duplicates: skip                          # or read
+common: 0.7                               # a word in this share of the vault is not evidence
 ```
 
 `chak init` writes the first six lines with the generic defaults. Leave a key out and the tool
@@ -137,7 +144,8 @@ stop when `chak ask` returns a coverage verdict.
 | `--context` | the block an agent runtime injects |
 | `--rerank` | let Jev filter the shortlist |
 | `--no-cache` | skip the content-addressed cache |
-| `--stats` | print what the answer cost |
+| `--stats` | print what the answer cost, in tokens per verdict |
+| `CHAK_BUDGET_TOKENS` | the passage budget of one answer, 900 by default |
 
 Exit codes: `0` covered, `2` partial, `3` no coverage, `1` the folder could not be read.
 
@@ -199,7 +207,7 @@ file, and supplying them reproduces the answers exactly.
 
 ## Status
 
-0.3.0: 115 tests, one eval, one parity harness. Python 3.10+, standard library only, Linux,
+0.3.0: 158 tests, one eval, one parity harness. Python 3.10+, standard library only, Linux,
 macOS and Windows. One engine, three doors: CLI, skill, plugin.
 
 ## License

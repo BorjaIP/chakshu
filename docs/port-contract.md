@@ -93,7 +93,12 @@ class Page:                 # hermes/vault.py
 
 {"query": "...", "coverage": 0.67, "verdict": "covered" | "partial" | "no coverage",
  "concepts": ["RAG"], "matches": [...], "index": {"fresh": True},
- "cost": {"matched_sections": 12, "estimated_tokens": 240}, "jev": {...}, "cached": True}
+ "lens": {"searched": ["."], "excluded": [...], "missing": [], "outside": []},
+ "cost": {"matched_sections": 12, "estimated_tokens": 240,
+          "passage_tokens": 180, "budget_tokens": 900}, "jev": {...}, "cached": True}
+
+{"note": "...", "score": 4.0, "rrf": 0.032, "terms": [...], "snippet": "<first passage>",
+ "passages": [{"path": "...", "line": 12, "heading": "...", "text": "..."}], "tokens": 60}
 ```
 
 Verdict and exit codes, unchanged from the reference: `coverage = min(1.0, best_score / 6.0)`;

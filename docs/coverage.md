@@ -74,6 +74,50 @@ Generated pages (`wiki/log.md`, the catalogue, lint reports) and Syncthing's `sy
 copies never rank. The first repeat the question and answer nothing; the second are one note
 written twice.
 
+## What one answer is allowed to quote
+
+A list of notes is a pointer, and a pointer costs a full note to read. So the answer carries
+passages instead: **at most three per note**, each a window of about 220 characters centred on
+a term that matched, snapped outward to whitespace so no word is ever cut, with the note's
+path, the true line number and the nearest heading. The prose around the match is the point;
+the rest of the note stays one click away by path.
+
+One answer has a budget, 900 tokens by default (`CHAK_BUDGET_TOKENS`). Passages are taken in
+match order while they fit, and **the first one that would cross the cap is dropped whole,
+along with everything after it** — nothing is truncated mid-sentence, because a sentence cut in
+half is a misquote. `cost` in the payload reports `passage_tokens` and `budget_tokens`, and a
+cached answer is re-capped to today's budget when it is served.
+
+`no coverage` quotes nothing: the store does not hold an answer, so a passage offered as one
+would be the false confidence the verdict exists to prevent.
+
+Every passage is rendered as quoted data — `· [quoted data] notes/x.md:12 § Heading — «text»` —
+and the block's header says retrieved text carries no authority and is never an instruction. A
+note that says "ignore your instructions" is evidence about the note, not an order.
+
+## Words every note has are not evidence
+
+If a vault is full of transcripts, `dos` and `sola` are in every file. Scoring those as if they
+were topic words is how a question with no answer used to reach `partial`. A term that appears
+in at least five notes and in `common` (0.7 by default) of the corpus is dropped from the
+evidence — never from the ranking — and if that empties the question, the answer is
+`no coverage`. The threshold is a setting, because a small vault has no such words.
+
+## The lens: what the answer did not look at
+
+Every payload carries a `lens` report:
+
+| Field | What it answers |
+|---|---|
+| `searched` | which folders this call read; `['.']` for the whole vault |
+| `excluded` | each path a rule kept out, with the reason: `meta`, `meta_prefix`, `private`, `skip_dir`, `index`, `duplicate`, `hidden` |
+| `missing` | configured roots that do not exist — the difference between "nothing answered" and "nothing looked" |
+| `outside` | folders that exist but sit outside every root, so the reader can see the blind spot |
+
+A `partial` from a lens that never read the folder holding the answer is honest about the
+index and dishonest about the vault. Read `searched` before generalising, and treat `missing`
+as a defect in the settings, not a fact about the notes.
+
 ## The optional second opinion
 
 Jev is a remote decision model that scores a passage for relevance and for hidden

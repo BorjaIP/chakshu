@@ -7,22 +7,25 @@ four it cannot answer at all. Run it yourself:
 python3 tests/eval/run.py
 ```
 
-Nobody in this space publishes this number. Every project in the neighbourhood reports
-latency, or a recall figure on its own queries; none reports **how often it claims the vault
-answers something it does not**. That is the only number that matters for an agent, because
-a false "covered" becomes a fabricated answer.
+**False coverage: 0.00** on the sixteen questions below, measured on a ten-note fixture. That is
+the number to read first: it counts how often the tool claims the vault answers a question it
+does not, which is the one failure an agent cannot recover from, because a false "covered"
+becomes a fabricated answer with a citation attached.
+
+Every project in this neighbourhood publishes latency, or a recall figure on its own queries.
+None publishes this one.
 
 ## Result, 0.3.0
 
 ```
 16 questions · 7 ms each
 
+  false coverage        0.00   (lower is better — lead with this one)
   recall@1              0.88
   recall@5              0.88
   answer precision      1.00   (a 'covered' that is true)
   abstention rate       1.00   (questions the vault cannot answer, not claimed)
   verdict accuracy      0.62   (three classes, exact)
-  false coverage        0.00   (lower is better)
 ```
 
 The port bought what it was supposed to buy: **false coverage 0.12 → 0.00**, and answer

@@ -2,8 +2,8 @@
 
 One `Config` is resolved once and read by every module. `Page` is a note as the engine sees
 it: frontmatter parsed, body separated, hash taken. `iter_pages` and `iter_private` are the
-two walks over the folder, and `is_meta` / `is_sync_conflict` are the two rules that keep
-generated pages and duplicated files out of an answer. Nothing here writes to the vault.
+two walks, `is_meta` / `is_sync_conflict` keep generated and duplicated files out of an
+answer, and `lens_report` says what the walk could see. Nothing here writes to the vault.
 """
 
 from __future__ import annotations
@@ -13,6 +13,9 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+
+from lens import lens_report
+from rules import is_sync_conflict, reason
 
 CONFIG_PATH = Path.home() / ".config" / "chakshu" / "config.md"
 
@@ -35,25 +38,22 @@ class Config:
     page_roots: tuple[str, ...] = ()
     skip_dirs: tuple[str, ...] = (".git", ".obsidian", ".trash", ".chak-index")
     duplicates: str = "skip"
+    common_share: float = 0.7
 
 
 class Page:
-    """A Markdown note, split into frontmatter, body and identity.
-
-    `root` is the vault the note belongs to; without it `rel` is just the file name, which
-    is enough for a caller that only needs the text.
+    """A Markdown note split into frontmatter, body and identity; without `root`, `rel` is
+    just the file name.
     """
 
-    __slots__ = ("path", "rel", "name", "title", "aliases", "tags", "body", "fm",
-                 "source_hash", "mtime")
+    __slots__ = ("path", "rel", "name", "title", "aliases", "tags", "body", "fm", "source_hash", "mtime")
 
     def __init__(self, path, root=None):
         self.path = Path(path)
         self.rel = self.path.relative_to(root).as_posix() if root else self.path.name
         text = read_text(self.path)
         match = FM_RE.match(text)
-        self.fm = match.group(1) if match else ""
-        self.body = match.group(2) if match else text
+        self.fm, self.body = (match.group(1), match.group(2)) if match else ("", text)
         lines = self.fm.split("\n")
         tags, _ = _block_list(lines, r"^tags\s*:\s*(.*)$")
         aliases, _ = _block_list(lines, r"^aliases\s*:\s*(.*)$")
@@ -69,37 +69,28 @@ def read_text(path) -> str:
     return Path(path).read_text(encoding="utf-8")
 
 
-def _csv(raw: str) -> tuple[str, ...]:
-    return tuple(part.strip() for part in raw.split(",") if part.strip())
-
-
-def _unquote(value: str) -> str:
-    value = value.strip()
-    return value[1:-1] if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'" else value
-
-
 def _block_list(lines: list[str], key_re: str) -> tuple[list[str], bool]:
     """Values of a YAML key given inline (`a, b` / `[a, b]`) or as an indented list."""
     for i, line in enumerate(lines):
         match = re.match(key_re, line, re.I)
-        if not match:
-            continue
-        values = []
-        inline = match.group(1).strip()
-        if inline:
-            values += [x.strip().strip('"').strip("'")
-                       for x in inline.strip("[]").split(",") if x.strip()]
-        j = i + 1
-        while j < len(lines) and YAML_ITEM_RE.match(lines[j]):
-            values.append(YAML_ITEM_RE.match(lines[j]).group(1).strip().strip('"').strip("'"))
-            j += 1
-        return [v for v in values if v], True
-    return [], False
+        if match:
+            break
+    else:
+        return [], False
+    inline = match.group(1).strip()
+    values = [x.strip().strip("\"'") for x in inline.strip("[]").split(",") if x.strip()]
+    for item in lines[i + 1:]:
+        item = YAML_ITEM_RE.match(item)
+        if not item:
+            break
+        values.append(item.group(1).strip().strip("\"'"))
+    return [value for value in values if value], True
 
 
 def get_scalar(fm: str, key: str) -> str:
     match = re.search(r"^" + key + r"\s*:[ \t]*(.*)$", fm, re.I | re.M)
-    return _unquote(match.group(1)) if match else ""
+    value = match.group(1).strip() if match else ""
+    return value[1:-1] if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'" else value
 
 
 def has_title(page: Page) -> bool:
@@ -108,39 +99,36 @@ def has_title(page: Page) -> bool:
 
 
 def _read_config(path) -> dict[str, str]:
-    values: dict[str, str] = {}
     try:
-        text = read_text(path)
+        lines = [line.strip() for line in read_text(path).splitlines()]
     except OSError:
-        return values
-    for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or ":" not in stripped:
-            continue
-        key, value = stripped.split(":", 1)
-        values[key.strip().lower()] = value.strip()
-    return values
+        return {}
+    pairs = [line.split(":", 1) for line in lines if line and not line.startswith("#") and ":" in line]
+    return {key.strip().lower(): value.strip() for key, value in pairs}
 
 
 def _resolve_root(root, values: dict[str, str]) -> Path:
     if root:
         return Path(root).expanduser()
-    from_env = os.environ.get("CHAKSHU_ROOT", "").strip()
-    if from_env:
-        return Path(from_env).expanduser()
-    from_file = values.get("vault", "").strip().strip("\"'")
-    if from_file:
-        return Path(from_file).expanduser()
-    return Path.cwd()
-
-
-def _text(values: dict[str, str], key: str, default: str) -> str:
-    return values.get(key, "").strip() or default
+    sources = [os.environ.get("CHAKSHU_ROOT", ""), values.get("vault", "")]
+    found = next((raw.strip().strip("\"'") for raw in sources if raw.strip().strip("\"'")), "")
+    return Path(found).expanduser() if found else Path.cwd()
 
 
 def _group(values: dict[str, str], key: str, default: tuple[str, ...]) -> tuple[str, ...]:
     raw = values.get(key, "").strip()
-    return _csv(raw) if raw else default
+    return tuple(part.strip() for part in raw.split(",") if part.strip()) if raw else default
+
+
+def _number(values: dict[str, str], key: str, default: float) -> float:
+    raw = values.get(key, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    return value if 0.0 < value <= 1.0 else default
 
 
 def load_config(root=None, path=None) -> Config:
@@ -151,17 +139,21 @@ def load_config(root=None, path=None) -> Config:
     and nothing about the layout of any particular vault.
     """
     values = _read_config(Path(path).expanduser() if path else CONFIG_PATH)
+    named = values.get("vault", "").strip().strip("\"'")
+    if root and not path and named and Path(named).expanduser() != Path(root).expanduser():
+        return Config(root=Path(root).expanduser())
     base = Config(root=_resolve_root(root, values))
     return Config(
         root=base.root,
-        registry=_text(values, "registry", base.registry),
+        registry=values.get("registry", "").strip() or base.registry,
         meta=_group(values, "meta", base.meta),
         meta_prefix=_group(values, "meta_prefix", base.meta_prefix),
         private_prefixes=_group(values, "private", base.private_prefixes),
-        index_dir=_text(values, "index", base.index_dir),
+        index_dir=values.get("index", "").strip() or base.index_dir,
         page_roots=_group(values, "roots", base.page_roots),
         skip_dirs=_group(values, "skip", base.skip_dirs),
-        duplicates=_text(values, "duplicates", base.duplicates),
+        duplicates=values.get("duplicates", "").strip() or base.duplicates,
+        common_share=_number(values, "common", base.common_share),
     )
 
 
@@ -169,32 +161,16 @@ def write_config(cfg: Config, path=None) -> Path:
     """Write the settings file `chak init` leaves behind, one `key: value` per line."""
     target = Path(path).expanduser() if path else CONFIG_PATH
     target.parent.mkdir(parents=True, exist_ok=True)
-    lines = [
-        "# chakshu",
-        "",
-        f"vault: {cfg.root}",
-        f"registry: {cfg.registry}",
-        f"meta: {', '.join(cfg.meta)}",
-        f"meta_prefix: {', '.join(cfg.meta_prefix)}",
-        f"private: {', '.join(cfg.private_prefixes)}",
-        f"index: {cfg.index_dir}",
-        f"skip: {', '.join(cfg.skip_dirs)}",
-        f"duplicates: {cfg.duplicates}",
-    ]
+    rows = [("vault", cfg.root), ("registry", cfg.registry), ("meta", ", ".join(cfg.meta)),
+            ("meta_prefix", ", ".join(cfg.meta_prefix)),
+            ("private", ", ".join(cfg.private_prefixes)), ("index", cfg.index_dir),
+            ("skip", ", ".join(cfg.skip_dirs)), ("duplicates", cfg.duplicates),
+            ("common", "%g" % cfg.common_share)]
     if cfg.page_roots:
-        lines.append(f"roots: {', '.join(cfg.page_roots)}")
-    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        rows.append(("roots", ", ".join(cfg.page_roots)))
+    text = "# chakshu\n\n" + "".join("%s: %s\n" % row for row in rows)
+    target.write_text(text, encoding="utf-8")
     return target
-
-
-def make_page(path, root) -> Page:
-    """Read one file into a `Page`. Raises `OSError` when it cannot be read."""
-    return Page(path, root)
-
-
-def is_sync_conflict(path) -> bool:
-    """A Syncthing duplicate of a note that already exists: one note written twice."""
-    return "sync-conflict" in Path(path).name.lower()
 
 
 def is_meta(rel: str, config: Config) -> bool:
@@ -202,45 +178,26 @@ def is_meta(rel: str, config: Config) -> bool:
     return rel in config.meta or rel.startswith(tuple(config.meta_prefix))
 
 
-def _skip(rel: str, config: Config, private: bool) -> bool:
-    if Path(rel).name.startswith("."):
-        return True
-    parts = rel.split("/")
-    if any(part in config.skip_dirs or part.startswith(".") for part in parts[:-1]):
-        return True
-    if private and rel.startswith(tuple(config.private_prefixes)):
-        return True
-    index_dir = config.index_dir.rstrip("/")
-    if index_dir and (rel == index_dir or rel.startswith(index_dir + "/")):
-        return True
-    return config.duplicates != "read" and is_sync_conflict(rel)
-
-
-def _walk(base: Path, root: Path, config: Config, private: bool) -> list[Path]:
-    return [path for path in sorted(base.rglob("*.md"))
-            if not _skip(path.relative_to(root).as_posix(), config, private)]
-
-
 def _pages_in(bases: list[Path], root: Path, config: Config, private: bool = True) -> list[Page]:
     pages: list[Page] = []
     seen: set[Path] = set()
     for base in bases:
-        for path in _walk(base, root, config, private) if base.is_dir() else [base]:
-            if path in seen:
+        folder = base.is_dir()
+        for path in sorted(base.rglob("*.md")) if folder else [base]:
+            rel = path.relative_to(root).as_posix()
+            if path in seen or (folder and reason(rel, config, private)):
                 continue
             seen.add(path)
             try:
-                pages.append(make_page(path, root))
+                pages.append(Page(path, root))
             except OSError:
                 continue
     return pages
 
 
 def iter_pages(root, config: Config, roots=None) -> list[Page]:
-    """Every public note under the configured page roots, in path order.
-
-    Private folders are left to `iter_private`, so `iter_pages` plus `iter_private` is the
-    whole vault and no caller counts a note twice.
+    """Every public note under the configured page roots, in path order. Private folders are
+    left to `iter_private`, so the two walks together are the vault and no note counts twice.
     """
     root = Path(root)
     if isinstance(roots, str):
@@ -254,9 +211,8 @@ def iter_pages(root, config: Config, roots=None) -> list[Page]:
 
 
 def iter_private(root, config: Config) -> list[Page]:
-    """Notes under the private folders, which `iter_pages` leaves out.
-
-    Not filtered by meta: coverage has to see them.
+    """Notes under the private folders, which `iter_pages` leaves out: not filtered by meta,
+    because coverage has to see them.
     """
     root = Path(root)
     bases = [root / prefix.rstrip("/") for prefix in config.private_prefixes]
@@ -270,8 +226,7 @@ def content_hash(path) -> str:
 
 def plain(text: str) -> str:
     """Strip simple Markdown so a sentence can sit in a table cell or a prompt."""
-    text = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", r"\2", text)
-    text = re.sub(r"\[\[([^\]]+)\]\]", r"\1", text)
+    text = re.sub(r"\[\[(?:([^\]|]+)\|)?([^\]]+)\]\]", lambda m: m.group(2), text)
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"[*_`]", "", text)
     text = re.sub(r"<[^>]+>", "", text)
@@ -289,8 +244,7 @@ def summary_of(page: Page, n: int = 400) -> str:
     match = TLDR_RE.search(page.body)
     if match:
         return cut(plain(match.group(1)), n)
-    for block in re.split(r"\n\s*\n", page.body):
-        block = block.strip()
+    for block in (part.strip() for part in re.split(r"\n\s*\n", page.body)):
         if not block or block.startswith(PROSE_SKIP):
             continue
         prose = plain(block.replace("\n", " "))

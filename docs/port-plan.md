@@ -31,6 +31,12 @@ the port: [port-contract.md](port-contract.md).
 | 17 | Strip every vault-specific default; rules come from one settings file | parent | done |
 | 18 | `tests/test_generality.py` — no vault folder, no absolute path, rules only from config | parent | done — 6 tests |
 | 19 | Parity twice: with this vault's rules, and with none | parent | done — 10/10 and 8/10 |
+| 20 | `answer-under-a-budget` — three passages per note, 900-token cap, whole passages only | agent A | done |
+| 21 | `passages-are-data` — every passage quoted as data, frame unbreakable | agent A | done |
+| 22 | `cost-of-one-recall` — tokens per verdict in the payload and in `--stats` | agent A | done |
+| 23 | `what-the-lens-cannot-see` — searched / excluded / missing / outside, plus a stderr warning | agent B | done |
+| 24 | `four-failure-classes-as-tests` — the four real incidents, frozen as fixtures | agent C | done |
+| 25 | `false-coverage-first` — the docs lead with the number that says how often it is wrong | parent | done |
 
 ## Parity is the acceptance test
 
