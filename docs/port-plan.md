@@ -41,6 +41,9 @@ the port: [port-contract.md](port-contract.md).
 | 27 | `held-back-questions` — five reserved questions, and a runner that only sees them | agent B | done — 5/5 |
 | 28 | `calibrate-the-metric` — one evidence proxy, and ten answers labelled by hand before it ships | agent C + Borja | done — calibrated 3/10, rejected and dropped |
 | 29 | Re-label the sixteen fixture questions against the ported rule | agent B | done — six moved, reasons written |
+| 30 | Citable answers — quote the summary when no passage carries a term; `covered` needs text | agent A | done — 13 tests, the three defects quote now |
+| 31 | `eval-on-a-real-vault` — labelled questions against any vault, from the repo | agent B | done — exit 1/2 gates, `--suggest` |
+| 32 | `obsidian-cli-as-a-lens` — a second lens, and a named cause when it is missing | agent C | done — exit 3, cause named, never an empty list |
 
 ## Parity is the acceptance test
 

@@ -105,6 +105,48 @@ Two things the rejected proxy did surface, which outlive it: two `partial` answe
 the verdict says an answer exists while the reader gets no quotable text. That is a product
 defect independent of any metric.
 
+## On a real vault, with real labels
+
+The fixture is a smoke test. `tests/eval/real_vault.py` scores a vault of any size against
+labelled questions, from the repository:
+
+```bash
+python3 tests/eval/real_vault.py --vault ~/notes --labels labels.jsonl
+python3 tests/eval/real_vault.py --vault ~/notes --suggest 20 > candidates.jsonl
+```
+
+One JSON object per line: `{"q": "...", "expect_path": "notes/rag.md", "answerable": true}`.
+`answerable: false` marks a question the vault cannot answer, and only abstention is scored for
+it — a claim there is a **false coverage**, the failure this tool exists to prevent.
+
+It prints recall@1, recall@5, MRR over the answerable rows, false coverage and abstention over
+the rest, and p50 latency; it exits `1` when recall or MRR fall below the gate (0.85 by default,
+`--min-recall1`, `--min-mrr`), `2` when the labels are missing or malformed, `0` otherwise.
+`--suggest` proposes one question per note from its title or first heading, and says on stderr
+that every row must be confirmed by a person before it is used as a label: an unconfirmed
+suggestion is a question the engine is being asked to grade itself on.
+
+`tests/eval/real-labels.fixture.jsonl` is four rows against the fixture, so the harness can be
+seen working without a vault of your own: recall@1 1.000, exit 0.
+
+## A second lens, and the reason it is not adopted yet
+
+The same questions can be asked of another search engine, which is the only way to know whether
+this one is good or merely the only one measured. `tests/eval/lens.py` takes `--adapter`:
+
+| Exit | Meaning |
+|---|---|
+| `0` | measured — including a real zero: the lens ran and found nothing |
+| `2` | bad input: the vault or the labels cannot be read |
+| `3` | unavailable: the binary is missing or exited non-zero, with the cause on stderr |
+| `4` | unparseable: output that is neither JSON nor one path per line |
+
+Measured here, on 2026-12-10: `--adapter obsidian-cli` → **exit 3**, cause
+`obsidian-cli not found: obsidian-cli`. The tool is not installed on this machine, so the lens
+has never produced a ranked result. That is the honest state: not a zero, not a rejection on
+merit, and not an empty list that would read as "the vault knows nothing". Adopting or rejecting
+the lens needs a machine where the binary exists; the harness and its contract do not.
+
 ## What it does not prove
 
 Sixteen questions on ten notes is a smoke test, not a benchmark. It catches regressions and

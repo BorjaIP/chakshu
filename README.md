@@ -200,6 +200,18 @@ the default, and the setting to keep.
 That is the whole design in one measurement: the engine is generic, the vault's habits are a
 file, and supplying them reproduces the answers exactly.
 
+## Measure it on your own vault
+
+```bash
+python3 tests/eval/real_vault.py --vault ~/notes --labels labels.jsonl   # recall, MRR, false coverage
+python3 tests/eval/real_vault.py --vault ~/notes --suggest 20            # candidates to confirm by hand
+python3 tests/parity.py --vault ~/notes                                  # against the engine this was ported from
+```
+
+Labels are one JSON object per line, `{"q", "expect_path", "answerable"}`; `answerable: false`
+scores abstention and turns a claim into false coverage. `--suggest` proposes questions from
+your notes' own titles, and every one has to be confirmed by a person before it counts.
+
 ## Docs
 
 | | |
@@ -213,8 +225,8 @@ file, and supplying them reproduces the answers exactly.
 
 ## Status
 
-0.3.0: 200 tests, one eval with a held-back set, one proxy that failed its calibration and was dropped, and one
-parity harness. Python 3.10+, standard library only, Linux,
+0.3.0: 251 tests. One fixture eval with a held-back set and a spread, a real-vault harness, a lens adapter that
+fails loudly, one proxy dropped after its calibration, and a parity harness. Python 3.10+, standard library only, Linux,
 macOS and Windows. One engine, three doors: CLI, skill, plugin.
 
 ## License

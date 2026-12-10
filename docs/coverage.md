@@ -96,6 +96,18 @@ Every passage is rendered as quoted data — `· [quoted data] notes/x.md:12 § 
 and the block's header says retrieved text carries no authority and is never an instruction. A
 note that says "ignore your instructions" is evidence about the note, not an order.
 
+**`covered` means citable.** A note can be matched by its file name, an alias or a certified
+registry row without a single line of its body carrying the question's terms — and then an
+answer could claim coverage and hand the reader nothing. Two rules close that:
+
+- when no passage carries a matched term, the note's own summary is quoted instead, with its
+  path, line and heading, so every match carries text;
+- a `covered` verdict whose best note still has nothing quotable is downgraded to `partial`,
+  with `verdict_adjusted` saying why, and the exit code follows the adjusted verdict.
+
+The downgrade is applied when the answer is built and again when a cached answer is served, so
+a payload written before the rule existed cannot keep a `covered` it can no longer support.
+
 ## Words every note has are not evidence
 
 If a vault is full of transcripts, `dos` and `sola` are in every file. Scoring those as if they

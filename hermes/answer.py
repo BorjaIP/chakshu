@@ -24,12 +24,32 @@ SNIPPET_CHARS = 240
 COVERED_AT = 0.6
 PARTIAL_AT = 0.3
 FULL_EVIDENCE = 6.0
+NO_QUOTE = "the best note has no quotable text"
 EXIT = {"covered": 0, "partial": 2, "no coverage": 3}
 
 
 def estimate_tokens(text):
     """Rough but stable: four characters per token, the usual English and Spanish ratio."""
     return passages_mod.estimate_tokens(text)
+
+
+def citable(payload):
+    """Hold a verdict to what it can quote: `covered` without text is a pointer, not an answer.
+
+    A `covered` answer means one note holds the question, and a reader holding nothing citable
+    has been handed a claim with no evidence. When the best note ends up with no passage — a
+    note that is only a heading and a fence, or a cached answer whose passages were trimmed
+    away — the verdict drops to `partial`, the band that means "related, no answer", and the
+    payload carries the reason so nothing has to be inferred from an empty list.
+    """
+    if str(payload.get("verdict") or "") != "covered":
+        return payload
+    matches = [match for match in (payload.get("matches") or []) if isinstance(match, dict)]
+    if matches and (matches[0].get("passages") or []):
+        return payload
+    payload["verdict"] = "partial"
+    payload["verdict_adjusted"] = NO_QUOTE
+    return payload
 
 
 def retrim(payload, budget=None):
@@ -42,6 +62,7 @@ def retrim(payload, budget=None):
     for match in matches:
         quoted = kept.get(match.get("note")) or []
         match["passages"] = quoted
+        match["quoted"] = bool(quoted)
         if quoted:
             match["snippet"] = quoted[0]["text"]
             match["tokens"] = estimate_tokens(quoted[0]["text"])
@@ -51,7 +72,7 @@ def retrim(payload, budget=None):
         "passage_tokens": spent,
         "budget_tokens": cap,
     }
-    return payload
+    return citable(payload)
 
 
 def registry_hash(root, config):
@@ -66,7 +87,8 @@ def json_matches(routed, legacy_scores, snippets, quoted=None):
     """One row per match: score, matched terms, its passages, and a compatible lead.
 
     `snippet` stays the first passage's text so the compatibility facade keeps reading the
-    same key; `passages` is the quotable evidence the answer is actually built from.
+    same key; `passages` is the quotable evidence the answer is actually built from, and
+    `quoted` says without opening the list whether this note contributed any text at all.
     """
     legacy = {row[1]: row[0] for row in legacy_scores}
     snippets = snippets or {}
@@ -83,6 +105,7 @@ def json_matches(routed, legacy_scores, snippets, quoted=None):
             "snippet": snippet,
             "tokens": estimate_tokens(snippet),
             "passages": passages,
+            "quoted": bool(passages),
         })
     return rows
 
@@ -117,14 +140,23 @@ def common_filter(pages, terms, config, min_notes=5):
 def quotations(pages, routed, verdict, budget=None):
     """The passages this answer may quote: three per note at most, the cap kept whole.
 
-    A `no coverage` verdict quotes nothing: the store does not hold an answer, so a passage
-    offered as one would be the false confidence the verdict exists to prevent.
+    A note matched by its file name, an alias or a registry row carries no matched term in its
+    prose, so it yields no passage; the summary stands in, because a verdict that says an
+    answer exists has to hand the reader text to read. A `no coverage` verdict quotes nothing:
+    the store does not hold an answer, so a passage offered as one would be the false
+    confidence the verdict exists to prevent.
     """
     if verdict == "no coverage":
         return {}, 0
     by_rel = {page.rel: page for page in pages}
-    groups = [(rel, passages_mod.note_passages(by_rel.get(rel), matched))
-              for _fused, rel, matched, _via_registry in routed]
+    groups = []
+    for _fused, rel, matched, _via_registry in routed:
+        page = by_rel.get(rel)
+        found = passages_mod.note_passages(page, matched)
+        if not found:
+            summary = passages_mod.summary_passage(page, terms=matched)
+            found = [summary] if summary else []
+        groups.append((rel, found))
     return passages_mod.under_budget(groups, budget=budget)
 
 
@@ -180,7 +212,8 @@ def solve(root, config, query, roots=None, rerank_passages=False, min_coverage=C
         payload, code = rerank_mod.apply_rerank(payload, code, rerank_mod.jev_rerank(
             query, matches, root, rerank_mod.settings_from_env(),
             private_prefixes=config.private_prefixes))
-    return payload, code
+    payload = citable(payload)
+    return payload, EXIT.get(str(payload.get("verdict") or "no coverage"), code)
 
 
 def cache_dir(root, config):
