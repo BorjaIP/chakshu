@@ -1,7 +1,8 @@
 # The Hermes plugin
 
-One tool, `chak_ask`, over the same algorithm as the CLI. No duplicate logic: `__init__.py` is
-the Hermes skin and `recall.py` is the whole brain.
+One tool, `chak_ask`, over the same engine as the CLI. No duplicate logic: `__init__.py` is the
+Hermes skin, `recall.py` keeps the shape the tool expects, and the work happens in `answer.py`
+and `rank.py`.
 
 ## Install
 
@@ -12,9 +13,9 @@ hermes plugins install BorjaIP/chakshu#hermes
 Then point it at your vault, once. Any of these works, first match wins:
 
 ```bash
+chak init --root ~/notes               # writes ~/.config/chakshu/config.md
 hermes plugins config chakshu          # vault, auto_hook, min_coverage
 export CHAKSHU_ROOT=~/notes            # environment
-echo "vault: ~/notes" >> ~/.config/chakshu/config.md
 ```
 
 or pass `root` on each call.
@@ -23,10 +24,11 @@ or pass `root` on each call.
 
 | Tool | What it does |
 |---|---|
-| `chak_ask` | `question`, optional `root`, optional `limit`. Returns the notes with path and line, a quotable snippet, and a verdict: `covered`, `partial` or `none`. |
+| `chak_ask` | `question`, optional `root`, optional `limit`. Returns the notes with path and line, a quotable snippet, and a verdict: `covered`, `partial` or `no coverage`. |
 
-It is read-only by construction: the module imports `pathlib`, `os` and `recall`, and nothing
-in that chain can write. It asks for no capabilities, opens no socket and starts no process.
+It is read-only with respect to your notes: the module reads them and writes nothing back. The
+only files it can create are its own index and cache, under `<vault>/.chak-index`, and only
+when you have run `chak index build` or left the cache on.
 
 ## The hook, off by default
 
@@ -43,13 +45,17 @@ instructions, and failing open on every path. Turn it on when the tool gets skip
 hermes plugins config chakshu     # auto_hook: true
 ```
 
+The block it injects is the same one `chak ask --context` prints, so a Hermes turn and a
+Claude Code session read the same words.
+
 ## What it will not do
 
 - Write to the vault, or to anything else.
-- Index, embed, cache or watch. Every call reads the files as they are.
-- Reach the network. Not even for updates.
+- Embed, watch, or start a daemon. The index is a file built on demand.
+- Reach the network, unless you ask for `--rerank`: then only the shortlist's leads go to Jev,
+  and private notes as their first 300 characters.
 
 ## Status
 
-0.2.0, and deliberately not submitted to the Hermes plugin catalogue yet. It is being iterated
-against a real 972-note vault first.
+0.3.0, and deliberately not submitted to the Hermes plugin catalogue yet. It is being iterated
+against a real vault first.

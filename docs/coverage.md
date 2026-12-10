@@ -2,60 +2,103 @@
 
 One page, because the verdict is the only thing here that other tools do not do.
 
+This is a port of an implementation that was measured on 41 hand-labelled questions before it
+shipped. The weights, the bands and the routing are that implementation's, not a fresh guess:
+changing any of them invalidates the numbers, and `tests/parity.py` is there to say when the
+answers stop agreeing.
+
 ## The question becomes terms
 
-Lowercase, accents stripped, split into words, stopwords removed (English and Spanish),
-plus a five-character prefix bucket so `chunk` finds `chunking` and `chunked` without a
-stemmer and without a dictionary.
+Lowercase, accents folded, split into words, stopwords removed (English and Spanish), then a
+small stemmer: `chunking` → `chunk`, `renombrado` → `renombr`. The same function tokenizes the
+index, the notes and the question, so a word the index found can never fail to score.
 
 ## Each note is scored
 
+Every term contributes **once**, at the strongest place it appears — the places are evidence
+of the same thing, not separate votes:
+
 | Where the term appears | Weight |
 |---|---|
-| the file name or its folder | 4 |
-| a heading | 3 |
-| the body | 1, damped by `1 + log(count)` |
-| the whole question as a phrase | `+3 × terms` |
+| the file name (`notes/rag.md` → `rag`) | 3.0 |
+| an alias from the frontmatter | 2.5 |
+| a tag | 2.0 |
+| the TL;DR or first paragraph | 1.0 |
+| the body | `0.5 + 0.15 × min(count, 6)` — at most 1.4 |
 
-Each term is weighted by `idf = log((N+1)/(df+1)) + 1`, so a word that appears in every note
-ranks nothing and a word that appears in three ranks a lot.
+The concept registry adds a boost to the note that owns a concept the question names: 5.0 when
+the alias is ten characters or more, 4.0 from four, 1.5 below (short aliases like `ia` or `db`
+are ambiguous), and a quarter of that to the note's `related` notes.
 
-## Two numbers, one verdict
+That table is why the verdict can be trusted: **a body mention alone can never reach
+`covered`.** Six mentions of a word in one paragraph are worth 1.4; the band starts at 3.6.
 
-- **`coverage`** — how much of the question's weight the whole vault holds. Useful to read,
-  dangerous to decide on: five notes that each hold one word look like a complete answer.
-- **`best`** — the share of the question's terms that the *single best note* holds.
-
-A note answers a question. The vault does not — unless a digest note does it for the vault,
-and then that note is the one with the high `best`. So the verdict is `best`, in three bands:
+## One number, three bands
 
 ```
-covered   best >= 0.6     one note holds the question
-partial   0.35 <= best < 0.6   related notes, no answer
-none      best < 0.35     the store does not touch it
+coverage = min(1.0, best / 6.0)     best = the highest-scoring note
+
+covered        coverage >= 0.6      one note holds the question
+partial        coverage >= 0.3      related notes, no answer
+no coverage    coverage < 0.3       the store does not touch it
 ```
+
+Worked through, for one note that has the word:
+
+| Evidence | Score | Coverage | Verdict |
+|---|---|---|---|
+| body only, 3 mentions | 0.95 | 0.16 | no coverage |
+| file name only | 3.00 | 0.50 | partial |
+| alias only | 2.50 | 0.42 | partial |
+| name + one body term | 3.65 | 0.61 | covered |
+| registry alias + name | 8.00 | 1.00 | covered |
 
 `partial` is not decoration: without it every "related but not an answer" question has to be
-called `covered`, and the false-coverage rate in the [eval](eval.md) doubles.
+called `covered`, and false coverage is the failure that costs a reader an hour.
 
-## Why this rule
+## Ordering is separate from the verdict
 
-| Question | Best note | Verdict | Why |
-|---|---|---|---|
-| chunking effects on retrieval | 3/3 | yes | one note holds the whole question |
-| kv cache paged attention | 2/4 | none | the notes have attention and have cache, no note has the pair |
-| receta de paella | 1/2 | none | one word is not an answer |
+Three signals rank the same corpus independently — BM25 over heading-sized sections, the
+registry, and a title/alias match — and reciprocal rank fusion (`1 / (60 + rank)`) merges them.
+Fusion by rank rather than by score means no threshold has to be calibrated between scorers
+that were never on the same scale.
 
-The middle row is the reason the tool exists: a plain search returns "attention" and lets the
-model fill the rest from memory. `none` is what forces it to say "my notes do not cover that".
+Only the fusion's candidates are scored by hand. Tokenising every body costs about half a
+second per question, and a note in no candidate list can neither reach the answer nor raise the
+coverage ceiling.
+
+A stale index never decides an answer: when the files no longer match what was indexed, the
+whole corpus is scored in memory and the payload reports `index.fresh = false`.
+
+Generated pages (`wiki/log.md`, the catalogue, lint reports) and Syncthing's `sync-conflict`
+copies never rank. The first repeat the question and answer nothing; the second are one note
+written twice.
+
+## The optional second opinion
+
+Jev is a remote decision model that scores a passage for relevance and for hidden
+instructions. It is a **filter, never a reorderer**: letting it sort the shortlist measured
+34 points of recall@1 worse, because a short atomic note never out-scores a long one that
+mentions the same word. So the lexical order stays, the lexical first and Jev's first are
+pinned, and only the notes Jev scores below the threshold are dropped — 60 % less text read,
+same answer.
+
+The gate closes only when nothing clears the threshold *and* Jev's own `answerable` is below
+0.35, and even then the pinned notes stay visible. Private notes leave the machine as their
+first 300 characters, after the frontmatter; `CHAK_JEV_PRIVACY=public-only` withholds them.
 
 ## Limits, honestly
 
-- **No synonyms.** `retrieval` does not find `RAG` unless a note says so. A digest note that
-  uses both fixes it, which is exactly what a curated vault is for.
-- **No semantics.** It cannot tell that two notes contradict each other. It finds, it does not
-  reason.
-- **Language-agnostic only mechanically.** The stopword list is English and Spanish; other
-  languages work, with slightly worse precision.
-- **Prefix buckets can over-match** on short roots (`auto` → `autoscaling`). Five characters is
-  the compromise; raise it if your vault is full of shared prefixes.
+- **No synonyms without the registry.** `retrieval` does not find `RAG` unless a note says so.
+  `chak registry build` turns the vault's own titles and aliases into a starting registry;
+  certifying rows is what closes the gap.
+- **No semantics.** It finds, it does not reason, and it cannot tell that two notes contradict
+  each other.
+- **Strict by design.** A question whose answer sits in the body but not in the title, the
+  alias or the registry lands in `partial`. That is the price of never claiming an answer it
+  cannot cite.
+- **The bands were tuned on one person's vault.** Parity with that implementation is the
+  acceptance test; another corpus may want different weights, and the eval is the place to
+  argue with them.
+- **The stopword list is English and Spanish.** Other languages work, with slightly worse
+  precision.

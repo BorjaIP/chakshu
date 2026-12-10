@@ -5,7 +5,7 @@
 # Chak-shu
 
 **An answer you can check, or an honest no.** Ask your Markdown vault a question and get the
-notes that answer it with the line to cite, plus one word you cannot fake: whether they answer
+notes that answer it with the path to cite, plus one word you cannot fake: whether they answer
 it at all.
 
 > The only search that says no.
@@ -19,26 +19,23 @@ it at all.
 <p align="center">
   <a href="docs/coverage.md">How coverage works</a> ·
   <a href="docs/eval.md">The eval, failures included</a> ·
-  <a href="skill/README.md">The skill alone</a>
+  <a href="skill/README.md">The skill alone</a> ·
+  <a href="docs/port-plan.md">What is ported and what is not</a>
 </p>
 
 ```
 $ chak ask "how does chunking affect retrieval"
-chak: 1 note(s) · 2/3 terms · 10 scanned
-
-1. rag/chunking.md:5 · Chunking strategies
-   # Chunking strategies
-
-coverage: covered (2/3 terms · best note 0.67)
+chak: coverage 1.00 — covered · 1 note(s)
+registry: Chunking strategies
+- rag/chunking.md 7.0 · matched: chunk, registry
+Read the note that owns the concept before answering, and cite its path.
 ```
 
 ```
 $ chak ask "receta de paella valenciana"
-coverage: none — the store cannot answer this. Say so instead of guessing. (0/3 terms)
-
-$ chak ask "why did we choose postgres"
-coverage: partial — related notes, none answers this. Say what they cover, and that the rest
-is outside the notes. (1/2 terms · best note 0.50)
+chak: coverage 0.00 — no coverage
+The store does not cover this. Say so; if you answer from outside it, declare that you left
+the store — never fill the gap by inference.
 ```
 
 That second line is the whole point. A search tool returns a list and stops there; the agent
@@ -48,21 +45,41 @@ no.
 ## What it does
 
 - Walks a folder of Markdown: any vault, nested, frontmatter, headings, wikilinks.
-- Ranks the notes against the **whole question**, not a keyword salad.
+- Scores one note against the **whole question** at a time, and puts the evidence where it
+  belongs: a file name, an alias or a certified concept counts; a body mention alone never
+  reaches `covered`.
+- Reads a **concept registry** — a plain table of which note owns which word — so a question
+  that says "booking" can find a note titled "Reservas". `chak registry build` starts one from
+  your vault's own titles and aliases.
 - Returns path, line and a quotable snippet, so the answer can be cited.
-- Prints a verdict (`covered`, `partial` or `none`) and exits `0`, `2` or `3`, so a hook or a
-  script can act on it.
+- Prints a verdict (`covered`, `partial` or `no coverage`) and exits `0`, `2` or `3`, so a hook
+  or a script can act on it.
+- Optionally filters the shortlist with **Jev**, a decision model that scores relevance and
+  hidden instructions. Off unless you ask for it, and it only cuts, never reorders.
 
 ## What it refuses
 
-- **No writes.** It opens files for reading and nothing else.
-- **No index.** No embeddings, no database, no daemon, no port, no network. Nothing to rebuild,
-  nothing to go stale.
+- **No writes to your notes.** It opens them for reading and nothing else. Its index and cache
+  live in one folder, `<vault>/.chak-index`, and deleting that folder costs you nothing.
+- **No embeddings, no database, no daemon, no port.** The index is a file built on demand, and
+  when it is stale the engine scores everything in memory instead of trusting it.
 - **No copy.** One copy of your notes, the one you already have. Delete Chak-shu and your vault
   is untouched.
 - **No second brain.** Medha keeps the record of what was done; Chak-shu reads what is known.
 
 ## Install
+
+Four steps for a vault nobody has used before:
+
+```bash
+pipx install git+https://github.com/BorjaIP/chakshu
+chak init --root ~/notes      # or export CHAKSHU_ROOT=~/notes
+chak registry build           # optional: closes the synonym gap
+chak index build              # optional: faster after the first run
+chak ask "the question"
+```
+
+Only `init` is required before the first question. The registry is the one worth the command.
 
 | You are | Use | One line |
 |---|---|---|
@@ -71,8 +88,8 @@ no.
 | Hermes | the [plugin](hermes/README.md) | `hermes plugins install BorjaIP/chakshu#hermes` |
 | Nothing yet | the source | `git clone https://github.com/BorjaIP/chakshu && cd chakshu` |
 
-Point it at a vault once, any of these, first match wins: `export CHAKSHU_ROOT=~/notes`, a
-`vault:` line in `~/.config/chakshu/config.md`, or `--root` on each call.
+Where the notes are, first match wins: `--root` on the call, `$CHAKSHU_ROOT`, the `vault:` line
+of `~/.config/chakshu/config.md` (what `chak init` writes), then the current folder.
 
 Or hand it to the agent, which is the same thing with fewer steps:
 
@@ -86,41 +103,67 @@ stop when `chak ask` returns a coverage verdict.
 | | |
 |---|---|
 | `chak ask "<question>"` | notes, lines, snippet, verdict |
+| `chak init --root PATH` | write the config file |
+| `chak registry build` | a registry skeleton from the vault's titles and aliases |
+| `chak index build` | build the BM25 index |
 | `--root PATH` | another vault for this call |
-| `--limit N` | how many notes to return, 6 by default |
-| `--min-coverage F` | share of the question one note must hold to count, 0.6 by default |
-| `--skip NAME` | a folder to ignore, repeatable |
+| `--limit N` | how many notes to return, 5 by default |
+| `--min-coverage F` | the score a note must reach to be `covered`, 0.6 by default |
 | `--json` | fields instead of text |
-| `--context` | the block the Hermes hook injects |
+| `--context` | the block an agent runtime injects |
+| `--rerank` | let Jev filter the shortlist |
+| `--no-cache` | skip the content-addressed cache |
+| `--stats` | print what the answer cost |
 
-Exit codes: `0` covered, `2` partial, `3` none, `1` the folder could not be read.
+Exit codes: `0` covered, `2` partial, `3` no coverage, `1` the folder could not be read.
 
 ## Measured
 
 Sixteen questions over a ten-note fixture, four of them the vault cannot answer:
 
 ```
-recall@1 0.88 · answer precision 0.88 · abstention 0.88 · false coverage 0.12
-verdict accuracy 0.75 (three classes, exact)
+recall@1 0.88 · answer precision 1.00 · abstention 1.00 · false coverage 0.00
+verdict accuracy 0.62 (three classes, exact)
 ```
 
-The four disagreements are named in [docs/eval.md](docs/eval.md). The number that matters is
-there too: false coverage 0.12.
+The number that matters is false coverage: 0.00 on this fixture. The six disagreements are
+named in [docs/eval.md](docs/eval.md), with the term that failed to match in each, and the
+labels they disagree with were written for the engine this one replaced.
+
+The measurement that says something about a real vault is parity: the same questions, the same
+vault, this engine against the implementation it was ported from.
+
+```bash
+python3 tests/parity.py --vault ~/notes
+```
+
+Result on a 1,857-note vault, ten questions: **8 of 10 verdicts identical**, and the two that
+differ are corpus scope, not ranking.
+
+| Question | Ported from | Here | Why |
+|---|---|---|---|
+| receta de paella valenciana | no coverage | partial | ours reads a project tree the reference never indexed, and one note there *quotes the question* in a table |
+| renaming the CLI to chak | covered | partial | the reference's `covered` rests on three `sync-conflict` copies of one log; we refuse to rank duplicates, so the real note scores lower |
+
+Read the two rows the other way round and it is the same fact: this engine sees more notes than
+the one it came from, and it discards a class of file that one does not. Both are arguments for
+reading the difference, not for tuning the number.
 
 ## Docs
 
 | | |
 |---|---|
-| [coverage](docs/coverage.md) | how the verdict is computed and why the threshold is 0.6 |
+| [coverage](docs/coverage.md) | the weights, the three bands, and why a body mention cannot answer |
 | [eval](docs/eval.md) | the sixteen questions and every failure |
+| [port](docs/port-plan.md) | what was ported, what was not, and the contract behind it |
 | [skill](skill/README.md) | the page on its own, no plugin, no Medha |
 | [hermes](hermes/README.md) | the plugin, its tool, the optional hook |
 | [Medha](https://github.com/BorjaIP/medha) | the ledger it reads |
 
 ## Status
 
-0.2.0: 16 tests, one eval, run daily against a 972-note vault. Python 3.10+, standard library
-only, Linux, macOS and Windows. One file of logic, three doors: CLI, skill, plugin.
+0.3.0: 115 tests, one eval, one parity harness. Python 3.10+, standard library only, Linux,
+macOS and Windows. One engine, three doors: CLI, skill, plugin.
 
 ## License
 
