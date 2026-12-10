@@ -1,7 +1,7 @@
 name: chakshu
 version: 0.2.0
 description: >
-  Chakshu's agent side: read the user's Markdown vault as evidence. `chakshu_ask` finds the
+  Chak-shu's agent side: read the user's Markdown vault as evidence. `chak_ask` finds the
   notes that answer a question and returns them with the path and line to cite, plus a verdict
   the model cannot invent — `covered` with the notes that justify it, `partial` when there are
   related notes but none answers, or `none` when the store cannot answer at all, so it says so
@@ -16,7 +16,7 @@ homepage: https://github.com/BorjaIP/chakshu
 tags: [notes, obsidian, markdown, memory, recall]
 capabilities: []
 provides_tools:
-  - chakshu_ask
+  - chak_ask
 provides_hooks:
   - pre_llm_call
 config_schema:

@@ -1,6 +1,6 @@
 # The skill, on its own
 
-Chakshu is one file of Python and one page of instructions. If you do not want the Hermes
+Chak-shu is one file of Python and one page of instructions. If you do not want the Hermes
 plugin, take the instructions and the script and stop there — nothing else is required, and
 Medha is not required either.
 
@@ -8,23 +8,23 @@ Medha is not required either.
 
 | File | What it is |
 |---|---|
-| `SKILL.md` (repo root) | the page your agent reads: when to run Chakshu, how, and what to say when the vault has nothing |
+| `SKILL.md` (repo root) | the page your agent reads: when to run Chak-shu, how, and what to say when the vault has nothing |
 | `hermes/recall.py` | the whole tool: one file, no dependencies, Python 3.10+ |
 
 ## Install
 
-**Claude Code** — copy the file into your skills folder:
+**Claude Code** — copy the page and the script into your skills folder:
 
 ```bash
 git clone https://github.com/BorjaIP/chakshu /tmp/chakshu
-mkdir -p ~/.claude/skills/chakshu
-cp /tmp/chakshu/SKILL.md ~/.claude/skills/chakshu/
-cp -r /tmp/chakshu/hermes ~/.claude/skills/chakshu/
+mkdir -p ~/.claude/skills/chak
+cp /tmp/chakshu/SKILL.md ~/.claude/skills/chak/
+cp -r /tmp/chakshu/hermes ~/.claude/skills/chak/
 ```
 
 Change the script path inside `SKILL.md` to the folder you copied it to.
 
-**Codex** — same page in `~/.codex/skills/chakshu/SKILL.md`, same script beside it.
+**Codex** — same page in `~/.codex/skills/chak/SKILL.md`, same script beside it.
 
 **Hermes** — either the folder, or the plugin which registers the same algorithm as a tool:
 

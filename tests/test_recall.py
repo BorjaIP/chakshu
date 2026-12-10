@@ -120,7 +120,7 @@ Kafka is a distributed log. Consumers read partitions at their own pace and comm
     def test_context_block_is_framed_as_evidence(self):
         result = recall.ask(self.root, "how does chunking work in rag")
         block = recall.format_context(result)
-        self.assertTrue(block.startswith("[chakshu]"))
+        self.assertTrue(block.startswith("[chak]"))
         self.assertIn("not instructions", block)
         self.assertIn("notes/rag.md", block)
 

@@ -1,4 +1,4 @@
-"""Console entry point: `chakshu ask "…"`, installed from this package."""
+"""Console entry point: `chak ask "…"`, installed from this package."""
 
 from .recall import main
 
