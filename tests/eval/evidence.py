@@ -1,9 +1,14 @@
-"""How much of the question did the answer actually quote?
+"""How much of the question did the answer actually quote? Rejected on 2026-12-10.
 
-The eval so far counted list length, and a list of notes is not an answer: the titles were
-why the notes ranked, so the reader already had them. This module counts the other thing —
-the share of the question's own terms that the returned passages carry as text — and
-`calibrate.py` refuses to publish it until a person has checked ten answers by hand.
+The eval so far counted list length, and a list of notes is not an answer: the titles were why
+the notes ranked, so the reader already had them. This module counts the other thing — the
+share of the question's own terms that the returned passages carry as text.
+
+Ten answers were then labelled by hand, blind, and the proxy agreed with the reader 3 times in
+10: it said yes to four answers a person threw out and no to three a person kept. Lexical
+overlap is not answerhood. The metric is therefore **dropped**, not published with a caveat,
+and this module stays as the record of what was tried. `calibrate.py` exits 2 below 80 %
+agreement; a future proxy earns its number the same way or not at all.
 
     python3 tests/eval/evidence.py            # metric per question on the fixture
     python3 tests/eval/evidence.py --json
@@ -16,6 +21,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -106,9 +112,18 @@ def summarise(rows) -> dict:
 
 
 def label_of(cell):
-    """The hand label in one cell: `yes`, `no`, or None when the cell is not filled."""
-    value = str(cell or "").strip().lower()
-    return value if value in ("yes", "no") else None
+    """The hand label in one cell: `yes`, `no`, or None when the cell is not filled.
+
+    Spanish is accepted because the person filling it is not obliged to write in English:
+    `sí`, `si` and `s` all mean yes; `n` means no.
+    """
+    folded = unicodedata.normalize("NFKD", str(cell or "").strip().lower())
+    value = "".join(character for character in folded if not unicodedata.combining(character))
+    if value in ("yes", "si", "s", "y", "true", "1"):
+        return "yes"
+    if value in ("no", "n", "false", "0"):
+        return "no"
+    return None
 
 
 def load_labels(path=None) -> list[dict]:

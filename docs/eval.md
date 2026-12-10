@@ -63,33 +63,47 @@ sampler, or a cache that returns a different answer the second time. The eval pr
 explicitly rather than hiding the columns, because a value you never see is a value you never
 check.
 
-## The evidence metric, not yet published
+## The evidence metric: calibrated, and rejected
 
-A hit list is not an answer, and list length is not a measure of evidence. `evidence.py`
-computes one proxy:
+A hit list is not an answer, and list length is not a measure of evidence. The proxy was:
 
 ```
 evidence_share = |terms of the question found in the quoted passages| / |terms of the question|
 ```
 
-Only passage text counts, so a term living only in a note's title, alias or path scores zero —
-the reader already had those, they are the reason the note ranked at all. The competing proxy
-(passage volume) was rejected: it measures how much text was quoted, not whether it answers,
-and it gives `no coverage` a free zero.
+Only passage text counted, so a term living only in a note's title, alias or path scored zero —
+the reader already had those, they are the reason the note ranked. On the fixture it read
+mean 0.358, median 0.416 across the ten answered questions.
 
-On the fixture: **mean 0.358, median 0.416 over the 10 answered questions.** Two of them are
-`partial` with **zero passages** (Kafka partitioning, pothos) and one is `covered` at 0.000
-(the cache incident): the verdict says an answer exists while the reader gets nothing quotable.
-Those are exactly the rows the sheet exists to argue with.
+Then ten of those answers were judged blind — the metric hidden until each row was answered, so
+the labels are a reading of the text and not of the number. Ten hand labels against the metric's
+yes/no, at a threshold of 0.50:
 
-None of those numbers may be quoted as a metric until a human has labelled ten answers.
-`tests/eval/labels.md` holds the ten, and `calibrate.py` refuses to run below ten fills:
+| Question | metric | metric says | reader said |
+|---|---|---|---|
+| What does ADR 001 decide about Postgres? | 0.250 | no | **sí** |
+| What chunk size should definitions use? | 0.750 | yes | **no** |
+| How do we back up the database? | 0.667 | yes | **no** |
+| How do we rotate the restic encryption key? | 0.500 | yes | **no** |
+| How is the restic key rotated? | 0.667 | yes | **no** |
+| How does the hiring loop work? | 0.333 | no | **sí** |
+| How do interviewers give feedback in the hiring loop? | 0.400 | no | **sí** |
 
-```
-not calibrated: 0/10 labelled
-```
+**Agreement: 3 of 10.** The metric was not close: it says yes to four answers the reader threw
+out and no to three the reader kept, and the same value (0.750, 0.667, 0.500) lands on both
+sides of the judgement. It measures lexical overlap, and overlap is not answerhood — a paragraph
+about nightly snapshots matches the words of a question about rotating the key without saying
+anything about rotation.
 
-That is the state it ships in, on purpose.
+So it is **dropped**, not published with a caveat, exactly as the task required. `calibrate.py`
+now exits 2 when agreement falls below 0.80 and prints `rejected`; the proxy code stays in
+`tests/eval/evidence.py` as the record of what was tried, and `labels.md` keeps the ten human
+labels. A future proxy has to pass the same gate before it earns a decimal point in this file.
+
+Two things the rejected proxy did surface, which outlive it: two `partial` answers quote
+**nothing** (Kafka partitioning, pothos) and one `covered` answer scores zero (cache incident) —
+the verdict says an answer exists while the reader gets no quotable text. That is a product
+defect independent of any metric.
 
 ## What it does not prove
 

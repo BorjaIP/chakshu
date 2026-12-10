@@ -156,3 +156,21 @@ def test_calibrate_prints_the_rate_and_every_disagreement(tmp_path, capsys):
     assert "metric 0.700 → yes · hand no · hiring loop" in out
     assert "metric 0.400 → no · hand yes · vat on services" in out
     assert "cache eviction" not in out
+
+
+def test_calibrate_rejects_a_metric_that_disagrees_with_the_reader(tmp_path, capsys):
+    """Seven disagreements in ten is a proxy guessing, and it has to be dropped, not shipped."""
+    hand = [("cache eviction", 0.10, "yes"), ("postgres replication", 0.90, "yes"),
+            ("kafka retention", 0.20, "no"), ("hiring loop", 0.70, "no"),
+            ("vat on services", 0.40, "yes"), ("backups retention", 0.60, "yes"),
+            ("pothos in winter", 0.10, "no"), ("k8s ingress", 0.00, "no"),
+            ("contractor equity", 0.30, "no"), ("reranking", 0.55, "yes")]
+    path = sheet(tmp_path / "labels.md", hand)
+    today = {question: 0.90 for question, _value, _hand in hand}
+
+    code = calibrate.main(["--labels", str(path)], metric_of=lambda question: today[question])
+    out = capsys.readouterr().out
+
+    assert code == 2
+    assert "rejected: agreement" in out
+    assert "dropped instead of published" in out

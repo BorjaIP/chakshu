@@ -39,7 +39,7 @@ the port: [port-contract.md](port-contract.md).
 | 25 | `false-coverage-first` — the docs lead with the number that says how often it is wrong | parent | done |
 | 26 | `eval-three-runs` — median and spread per metric, `--repeat` | agent A | done — spread 0, deterministic |
 | 27 | `held-back-questions` — five reserved questions, and a runner that only sees them | agent B | done — 5/5 |
-| 28 | `calibrate-the-metric` — one evidence proxy, and ten answers labelled by hand before it ships | agent C | harness done, labels pending Borja |
+| 28 | `calibrate-the-metric` — one evidence proxy, and ten answers labelled by hand before it ships | agent C + Borja | done — calibrated 3/10, rejected and dropped |
 | 29 | Re-label the sixteen fixture questions against the ported rule | agent B | done — six moved, reasons written |
 
 ## Parity is the acceptance test

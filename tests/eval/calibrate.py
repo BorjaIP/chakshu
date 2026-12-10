@@ -7,6 +7,9 @@ that stands between a proxy and a published mean. With ten labels it prints the 
 and then every disagreement, question and both values — the disagreements are the point, a
 metric that always agrees with its author has measured nothing.
 
+Exit 0 means the metric stands; exit 2 means it was rejected and must be dropped rather than
+published with a caveat, because below eight agreements in ten the proxy is guessing.
+
     python3 tests/eval/calibrate.py
 """
 
@@ -22,6 +25,7 @@ sys.path.insert(0, str(HERE))
 import evidence  # noqa: E402
 
 REQUIRED = 10
+ACCEPT_AT = 0.8
 
 
 def audit(rows, metric_of) -> dict:
@@ -84,7 +88,13 @@ def main(argv=None, metric_of=None) -> int:
 
     vault = Path(args.vault)
     measure = metric_of or (lambda question: evidence.measure(vault, question)["metric"])
-    audit(rows, measure)
+    report = audit(rows, measure)
+    if report["agreement"] < ACCEPT_AT:
+        print("\nrejected: agreement %.2f is below %.2f, so the proxy does not track the reader."
+              % (report["agreement"], ACCEPT_AT))
+        print("The metric is dropped instead of published with a caveat; the record stays in")
+        print("this sheet and the numbers stay in docs/eval.md.")
+        return 2
     return 0
 
 

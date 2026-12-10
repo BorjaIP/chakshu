@@ -213,8 +213,8 @@ file, and supplying them reproduces the answers exactly.
 
 ## Status
 
-0.3.0: 199 tests, one eval with a held-back set, an evidence metric waiting for its hand labels, and one parity
-harness. Python 3.10+, standard library only, Linux,
+0.3.0: 200 tests, one eval with a held-back set, one proxy that failed its calibration and was dropped, and one
+parity harness. Python 3.10+, standard library only, Linux,
 macOS and Windows. One engine, three doors: CLI, skill, plugin.
 
 ## License
