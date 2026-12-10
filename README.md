@@ -225,8 +225,9 @@ your notes' own titles, and every one has to be confirmed by a person before it 
 
 ## Status
 
-0.3.0: 251 tests. One fixture eval with a held-back set and a spread, a real-vault harness, a lens adapter that
-fails loudly, one proxy dropped after its calibration, and a parity harness. Python 3.10+, standard library only, Linux,
+0.3.0: 258 tests. One fixture eval with a held-back set, a spread and a baseline gate that fails on regression; a
+real-vault harness; a lens adapter that fails loudly; one proxy dropped after its calibration; and a parity
+harness. Python 3.10+, standard library only, Linux,
 macOS and Windows. One engine, three doors: CLI, skill, plugin.
 
 ## License

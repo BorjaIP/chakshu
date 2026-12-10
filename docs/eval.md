@@ -105,6 +105,27 @@ Two things the rejected proxy did surface, which outlive it: two `partial` answe
 the verdict says an answer exists while the reader gets no quotable text. That is a product
 defect independent of any metric.
 
+## The numbers cannot drift quietly
+
+`tests/eval/baseline.json` remembers the line, and `tests/eval/gate.py` fails when it moves the
+wrong way:
+
+```bash
+python3 tests/eval/gate.py                      # exit 1 on any regression
+python3 tests/eval/gate.py --accept --note "why" # record a better line, with the reason
+```
+
+A rise in false coverage or a fall in abstention is a regression even if recall improves: the
+tool starting to answer things it should refuse is not progress. The gate also watches recall@1
+and verdict accuracy. Raising the baseline needs `--accept` **and** a note, which is appended to
+the changelog below — a line loosened in silence is the claim this gate exists to prevent.
+
+## Baseline changelog
+
+- 2026-12-10 — baseline set to false coverage 0.000, abstention 1.000, recall@1 1.000, verdict
+  accuracy 1.000 on the eleven tuning questions: the first line recorded, after the citable rule
+  and the relabelled fixture.
+
 ## On a real vault, with real labels
 
 The fixture is a smoke test. `tests/eval/real_vault.py` scores a vault of any size against

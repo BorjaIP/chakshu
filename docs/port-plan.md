@@ -44,6 +44,7 @@ the port: [port-contract.md](port-contract.md).
 | 30 | Citable answers — quote the summary when no passage carries a term; `covered` needs text | agent A | done — 13 tests, the three defects quote now |
 | 31 | `eval-on-a-real-vault` — labelled questions against any vault, from the repo | agent B | done — exit 1/2 gates, `--suggest` |
 | 32 | `obsidian-cli-as-a-lens` — a second lens, and a named cause when it is missing | agent C | done — exit 3, cause named, never an empty list |
+| 33 | `false-coverage-regression` — a baseline the suite fails on, raised only with a written reason | parent | done — 7 tests, gate green |
 
 ## Parity is the acceptance test
 

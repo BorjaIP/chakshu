@@ -1,0 +1,9 @@
+{
+  "set_at": "2026-12-10",
+  "fixture": "tests/eval/vault",
+  "questions": 11,
+  "false_coverage": 0.0,
+  "abstention_rate": 1.0,
+  "recall@1": 1.0,
+  "verdict_accuracy": 1.0
+}
