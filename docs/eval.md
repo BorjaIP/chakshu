@@ -168,6 +168,40 @@ has never produced a ranked result. That is the honest state: not a zero, not a 
 merit, and not an empty list that would read as "the vault knows nothing". Adopting or rejecting
 the lens needs a machine where the binary exists; the harness and its contract do not.
 
+## Is it the same engine as the one it came from?
+
+`tests/compat.py` answers that with three doors over the same vault and the same question:
+
+| Door | What it is |
+|---|---|
+| reference | the original implementation, run from its own repository layout, read-only |
+| `chak ask` | the command the skill tells an agent to run |
+| `chak_ask` | the tool a Hermes agent calls, through the plugin's `register()` |
+
+A verdict that differs is a failure, and so is an error in either engine. Coverage is compared
+inside a tolerance and the top-five notes are reported, because the two engines do not always
+walk the same folders — that difference is the rules, and it is visible, not hidden.
+
+```bash
+python3 tests/compat.py --fixture --scripts ~/pkm/.claude/scripts   # a vault both read equally
+python3 tests/compat.py --repo ~/pkm --config ~/.config/chakshu/config.md   # the real thing
+```
+
+The fixture mode is the strict one: same bytes, same registry, same questions, so any
+disagreement is a defect in the port. The `--repo` mode reads the real vault in place, writes
+nothing, and takes minutes; it is a manual run, not part of the suite.
+
+Measured on 2026-12-10.
+
+| Corpus | Verdicts | CLI vs plugin | Exit codes | Top note | Coverage |
+|---|---|---|---|---|---|
+| fixture, 5 questions | **5/5** | 5/5 | 5/5 | 5/5 | identical (0.17 / 0.67) |
+| a 1,857-note vault, 11 questions | **11/11** | 11/11 | 11/11 | 11/11 | identical, two decimals, every question |
+
+The real-vault run agreeing on coverage as well as the verdict is the strongest statement in
+this file: the ported weights, registry boost, candidate routing and corpus ceiling reproduce
+the original's arithmetic on a vault neither implementation was tuned on.
+
 ## What it does not prove
 
 Sixteen questions on ten notes is a smoke test, not a benchmark. It catches regressions and

@@ -203,6 +203,7 @@ file, and supplying them reproduces the answers exactly.
 ## Measure it on your own vault
 
 ```bash
+python3 tests/compat.py --repo ~/pkm --config ~/.config/chakshu/config.md  # same answers as the original?
 python3 tests/eval/real_vault.py --vault ~/notes --labels labels.jsonl   # recall, MRR, false coverage
 python3 tests/eval/real_vault.py --vault ~/notes --suggest 20            # candidates to confirm by hand
 python3 tests/parity.py --vault ~/notes                                  # against the engine this was ported from
