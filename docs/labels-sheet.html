@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Chak-shu · hoja de calibración</title>
+<style>
+:root { --bg:#0a0a0a; --fg:#d4d4d4; --dim:#8a8a8a; --pink:#de73be; --line:#1f1f1f; --card:#111; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:960px; margin:0 auto; padding:40px 24px 80px; }
+h1 { font-size:28px; margin:0 0 8px; letter-spacing:-.02em; }
+h1 span { color:var(--pink); }
+p.lead { color:var(--dim); margin:0 0 24px; }
+.how { border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:0 0 28px; background:#0d0d0d; font-size:15px; }
+.how code { color:var(--pink); font-family:ui-monospace,SFMono-Regular,monospace; font-size:13.5px; }
+.card { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:18px 20px; margin:0 0 18px; }
+.head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.head h2 { font-size:17px; margin:0; font-weight:600; flex:1 1 320px; }
+.n { color:var(--dim); font-variant-numeric:tabular-nums; }
+.badge { font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; padding:3px 9px; border-radius:99px; border:1px solid; }
+.badge.ok { color:#7ee787; border-color:#2b4a33; } .badge.mid { color:#e3b341; border-color:#4a3c1d; } .badge.none { color:#ff7b72; border-color:#4a2523; }
+.meta { color:var(--dim); font-size:13.5px; margin:8px 0 14px; font-variant-numeric:tabular-nums; }
+.passage { margin:0 0 12px; }
+.where { color:var(--pink); font-family:ui-monospace,SFMono-Regular,monospace; font-size:12.5px; margin-bottom:4px; }
+blockquote { margin:0; padding:8px 12px; border-left:2px solid #333; color:#c6c6c6; background:#0c0c0c; font-size:14.5px; }
+.empty { color:#ff7b72; font-size:14px; border-left:2px solid #4a2523; padding:8px 12px; }
+.judge { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:14px; color:var(--dim); }
+.judge span { flex:1 1 380px; }
+.judge label { cursor:pointer; padding:4px 10px; border:1px solid var(--line); border-radius:8px; }
+.judge input { accent-color:var(--pink); margin-right:6px; }
+#out { width:100%; height:220px; margin-top:12px; background:#0d0d0d; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:12px; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; }
+#status { color:var(--pink); font-size:14px; margin-top:8px; }
+</style></head><body><main>
+<h1>Chak-shu · <span>hoja de calibración</span></h1>
+<p class="lead">Diez respuestas del fixture, ninguna de ellas reservada. Esto es lo que decide si la métrica de evidencia se publica o se tira.</p>
+
+<div class="how">
+<b>Qué estás juzgando.</b> «sí» = los pasajes citados te dan evidencia que <i>no</i> tenías ya por la lista de notas (path, título, score). «no» = el veredicto podrá ser correcto, pero lo citado no añade nada.<br><br>
+Cuando termines los diez, copia el bloque de abajo en <code>~/projects/chakshu/tests/eval/labels.md</code> (columna <code>hand</code>) y corre <code>python3 tests/eval/calibrate.py</code>. Con 10/10 imprime el acuerdo y <b>lista cada desacuerdo</b>; con menos, se niega a publicar nada.
+</div>
+
+
+    <section class="card">
+      <div class="head">
+        <span class="n">1</span>
+        <h2>How should documents be chunked before embedding?</h2>
+        <span class="badge mid">partial</span>
+      </div>
+      <div class="meta">coverage 0.50 · métrica de evidencia <b>0.750</b> · notas: rag/chunking.md, people/hiring.md</div>
+      <div class="passage"><div class="where">rag/chunking.md:7 § Chunking strategies</div><blockquote>Documents are split before embedding, and the split decides what can be retrieved later.</blockquote></div><div class="passage"><div class="where">people/hiring.md:8 § The hiring loop</div><blockquote>covers systems and collaboration. Every interviewer writes feedback before the debrief so the</blockquote></div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q1" value="yes"> sí</label>
+        <label><input type="radio" name="q1" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">2</span>
+        <h2>How do we back up the database?</h2>
+        <span class="badge mid">partial</span>
+      </div>
+      <div class="meta">coverage 0.44 · métrica de evidencia <b>0.667</b> · notas: decisions/adr-001-postgres.md, ops/incidents/2026-03-cache.md</div>
+      <div class="passage"><div class="where">decisions/adr-001-postgres.md:10 § ADR 001 - Postgres over DynamoDB</div><blockquote>DynamoDB was rejected for the operational cost of modelling every access pattern up front.</blockquote></div><div class="passage"><div class="where">ops/incidents/2026-03-cache.md:7 § Incident 2026-03 - cache stampede</div><blockquote>A popular key expired at peak traffic and every request recomputed it at once. The database</blockquote></div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q2" value="yes"> sí</label>
+        <label><input type="radio" name="q2" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">3</span>
+        <h2>How does the hiring loop work?</h2>
+        <span class="badge ok">covered</span>
+      </div>
+      <div class="meta">coverage 0.63 · métrica de evidencia <b>0.333</b> · notas: people/hiring.md</div>
+      <div class="passage"><div class="where">people/hiring.md:11 § The hiring loop</div><blockquote>The loop takes ten working days from first call to offer.</blockquote></div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q3" value="yes"> sí</label>
+        <label><input type="radio" name="q3" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">4</span>
+        <h2>Que tipo de IVA aplica a los servicios?</h2>
+        <span class="badge mid">partial</span>
+      </div>
+      <div class="meta">coverage 0.44 · métrica de evidencia <b>0.500</b> · notas: finance/vat.md</div>
+      <div class="passage"><div class="where">finance/vat.md:7 § IVA en servicios</div><blockquote>Los servicios profesionales llevan un tipo general del veintiuno por ciento. Las entregas</blockquote></div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q4" value="yes"> sí</label>
+        <label><input type="radio" name="q4" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">5</span>
+        <h2>What is our Kafka partitioning strategy for tenants?</h2>
+        <span class="badge mid">partial</span>
+      </div>
+      <div class="meta">coverage 0.33 · métrica de evidencia <b>0.000</b> · notas: infra/kafka-retention.md</div>
+      <div class="empty">sin pasajes citados — el veredicto dice que hay algo, la respuesta no cita nada</div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q5" value="yes"> sí</label>
+        <label><input type="radio" name="q5" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">6</span>
+        <h2>How do we rotate the restic encryption key?</h2>
+        <span class="badge mid">partial</span>
+      </div>
+      <div class="meta">coverage 0.33 · métrica de evidencia <b>0.500</b> · notas: infra/backups.md, infra/kafka-retention.md, ops/incidents/2026-03-cache.md</div>
+      <div class="passage"><div class="where">infra/backups.md:7 § Backups</div><blockquote>Every night restic pushes an incremental snapshot to object storage, encrypted with a key</blockquote></div><div class="passage"><div class="where">infra/kafka-retention.md:8 § Kafka retention and compaction</div><blockquote>Compaction is enabled only for the topic that carries the latest state per key; a compacted</blockquote></div><div class="passage"><div class="where">ops/incidents/2026-03-cache.md:7 § Incident 2026-03 - cache stampede</div><blockquote>A popular key expired at peak traffic and every request recomputed it at once. The database</blockquote></div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q6" value="yes"> sí</label>
+        <label><input type="radio" name="q6" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">7</span>
+        <h2>Why did we choose Postgres?</h2>
+        <span class="badge none">no coverage</span>
+      </div>
+      <div class="meta">coverage 0.17 · métrica de evidencia <b>0.000</b> · notas: decisions/adr-001-postgres.md</div>
+      <div class="empty">sin pasajes citados — el veredicto dice que hay algo, la respuesta no cita nada</div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q7" value="yes"> sí</label>
+        <label><input type="radio" name="q7" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">8</span>
+        <h2>How do we tune Postgres replication lag?</h2>
+        <span class="badge none">no coverage</span>
+      </div>
+      <div class="meta">coverage 0.17 · métrica de evidencia <b>0.000</b> · notas: decisions/adr-001-postgres.md</div>
+      <div class="empty">sin pasajes citados — el veredicto dice que hay algo, la respuesta no cita nada</div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q8" value="yes"> sí</label>
+        <label><input type="radio" name="q8" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">9</span>
+        <h2>How many vacation days do new joiners get?</h2>
+        <span class="badge none">no coverage</span>
+      </div>
+      <div class="meta">coverage 0.17 · métrica de evidencia <b>0.000</b> · notas: infra/kafka-retention.md, people/hiring.md</div>
+      <div class="empty">sin pasajes citados — el veredicto dice que hay algo, la respuesta no cita nada</div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q9" value="yes"> sí</label>
+        <label><input type="radio" name="q9" value="no"> no</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <span class="n">10</span>
+        <h2>How do I renew Kubernetes ingress certificates?</h2>
+        <span class="badge none">no coverage</span>
+      </div>
+      <div class="meta">coverage 0.00 · métrica de evidencia <b>0.000</b> · notas: —</div>
+      <div class="empty">sin pasajes citados — el veredicto dice que hay algo, la respuesta no cita nada</div>
+      <div class="judge">
+        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
+        <label><input type="radio" name="q10" value="yes"> sí</label>
+        <label><input type="radio" name="q10" value="no"> no</label>
+      </div>
+    </section>
+
+<div class="how">
+<b>Filas para labels.md</b>
+<textarea id="out" readonly></textarea>
+<div id="status">0/10 marcadas</div>
+</div>
+</main>
+<script>
+const rows = [{"n": 1, "q": "How should documents be chunked before embedding?", "v": "partial", "m": "0.750"}, {"n": 2, "q": "How do we back up the database?", "v": "partial", "m": "0.667"}, {"n": 3, "q": "How does the hiring loop work?", "v": "covered", "m": "0.333"}, {"n": 4, "q": "Que tipo de IVA aplica a los servicios?", "v": "partial", "m": "0.500"}, {"n": 5, "q": "What is our Kafka partitioning strategy for tenants?", "v": "partial", "m": "0.000"}, {"n": 6, "q": "How do we rotate the restic encryption key?", "v": "partial", "m": "0.500"}, {"n": 7, "q": "Why did we choose Postgres?", "v": "no coverage", "m": "0.000"}, {"n": 8, "q": "How do we tune Postgres replication lag?", "v": "no coverage", "m": "0.000"}, {"n": 9, "q": "How many vacation days do new joiners get?", "v": "no coverage", "m": "0.000"}, {"n": 10, "q": "How do I renew Kubernetes ingress certificates?", "v": "no coverage", "m": "0.000"}];
+function refresh() {
+  const picks = {};
+  rows.forEach(r => {
+    const el = document.querySelector(`input[name="q${r.n}"]:checked`);
+    if (el) picks[r.n] = el.value;
+  });
+  const lines = ["| # | question | verdict | metric | hand (yes or no) |", "|---|---|---|---|---|"];
+  rows.forEach(r => {
+    lines.push(`| ${r.n} | ${r.q} | ${r.v} | ${r.m} | ${picks[r.n] || "fill"} |`);
+  });
+  document.getElementById("out").value = lines.join("\n");
+  const done = Object.keys(picks).length;
+  document.getElementById("status").textContent = `${done}/10 marcadas` + (done === 10 ? " — copia el bloque y corre calibrate.py" : "");
+}
+document.querySelectorAll('input[type=radio]').forEach(el => el.addEventListener('change', refresh));
+refresh();
+</script>
+</body></html>
