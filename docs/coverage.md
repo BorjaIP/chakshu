@@ -77,10 +77,11 @@ written twice.
 ## What one answer is allowed to quote
 
 A list of notes is a pointer, and a pointer costs a full note to read. So the answer carries
-passages instead: **at most three per note**, each a window of about 220 characters centred on
-a term that matched, snapped outward to whitespace so no word is ever cut, with the note's
-path, the true line number and the nearest heading. The prose around the match is the point;
-the rest of the note stays one click away by path.
+passages instead: **at most three per note**, each a window of about 220 characters around a
+term that matched, widened to the sentence it belongs to — a note hard-wraps its lines at eighty
+characters, so a quote taken from one line stops mid-sentence and a citation that stops
+mid-sentence is a misquote. Each passage carries the note's path, the source line and the
+nearest heading. The rest of the note stays one click away by path.
 
 One answer has a budget, 900 tokens by default (`CHAK_BUDGET_TOKENS`). Passages are taken in
 match order while they fit, and **the first one that would cross the cap is dropped whole,

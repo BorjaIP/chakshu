@@ -24,6 +24,7 @@ DEFAULT_BUDGET = 900
 MIN_WORDS = 4
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
+SENTENCE_END = re.compile(r"[.!?](?:\s|$)")
 NOT_PROSE = ("|", "---", "<")
 
 
@@ -56,18 +57,33 @@ def _body_lines(page):
 
 
 def _window(line, term, span=CONTEXT_CHARS):
-    """About `span` characters around `term`, snapped outward to whitespace."""
+    """About `span` characters around `term`, widened to the sentence it belongs to.
+
+    A quote that stops mid-sentence is a misquote, and one that starts mid-sentence is a
+    riddle: both are refused in a citation. So the window is first taken around the term, then
+    widened to the nearest full stop on each side when it is close enough, and only trimmed at
+    a word boundary when it is not.
+    """
     at = line.lower().find(str(term).lower())
     at = 0 if at < 0 else at
-    pad = max(0, (span - len(str(term))) // 2)
+    length = len(str(term))
+    pad = max(0, (span - length) // 2)
     start = max(0, at - pad)
     end = min(len(line), start + span)
     start = max(0, end - span)
     if start > 0:
-        space = line.find(" ", start, at)
-        start = space + 1 if space != -1 else 0
-    if end < len(line):
-        space = line.rfind(" ", at + len(str(term)), end)
+        opened = max((found.end() for found in SENTENCE_END.finditer(line, max(0, start - 140), at)),
+                     default=None)
+        if opened is not None:
+            start = opened
+        else:
+            space = line.find(" ", start, at)
+            start = space + 1 if space != -1 else 0
+    closed = SENTENCE_END.search(line, max(end, at + length))
+    if closed is not None and closed.end() - end <= 160:
+        end = closed.end()
+    elif end < len(line):
+        space = line.rfind(" ", at + length, end)
         end = space if space != -1 else len(line)
     text = " ".join(line[start:end].split())
     if start > 0:
@@ -77,34 +93,73 @@ def _window(line, term, span=CONTEXT_CHARS):
     return text
 
 
+def _paragraphs(lines):
+    """Prose blocks as `(text, [(offset, line number)])`, with hard-wrapped lines joined.
+
+    A note wraps its sentences at eighty characters, so windowing one line cuts the sentence
+    in half wherever the author happened to press enter. A paragraph is the unit that carries
+    a thought, and joining it is what makes a quote quotable.
+    """
+    block, starts, heading = [], [], ""
+    for number, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line:
+            if block:
+                yield " ".join(block), starts, heading
+                block, starts = [], []
+            continue
+        if FENCE.match(line):
+            if block:
+                yield " ".join(block), starts, heading
+                block, starts = [], []
+            continue
+        head = HEADING.match(line)
+        if head:
+            if block:
+                yield " ".join(block), starts, heading
+                block, starts = [], []
+            heading = head.group(2).strip()
+            continue
+        if line.startswith(NOT_PROSE):
+            if block:
+                yield " ".join(block), starts, heading
+                block, starts = [], []
+            continue
+        offset = sum(len(part) + 1 for part in block)
+        starts.append((offset, number))
+        block.append(line)
+    if block:
+        yield " ".join(block), starts, heading
+
+
+def _line_of(starts, offset):
+    """Which source line a character offset of a joined paragraph came from."""
+    number = starts[0][1] if starts else 1
+    for begin, line_number in starts:
+        if begin > offset:
+            break
+        number = line_number
+    return number
+
+
 def note_passages(page, terms, limit=MAX_PASSAGES):
     """Up to `limit` passages from one note, each with its path, line and nearest heading."""
     wanted = [str(term) for term in (terms or []) if term and term != "registry"]
     if not wanted or page is None:
         return []
     lines, offset = _body_lines(page)
-    found, heading, in_fence = [], "", False
-    for number, raw in enumerate(lines, 1):
-        line = raw.strip()
-        if FENCE.match(line):
-            in_fence = not in_fence
+    found = []
+    for paragraph, starts, heading in _paragraphs(lines):
+        if len(paragraph.split()) < MIN_WORDS:
             continue
-        if in_fence or not line:
-            continue
-        head = HEADING.match(line)
-        if head:
-            heading = head.group(2).strip()
-            continue
-        if line.startswith(NOT_PROSE) or len(line.split()) < MIN_WORDS:
-            continue
-        words = set(tokenize(line))
-        present = [term for term in wanted if term in words]
+        present = [term for term in wanted if term in set(tokenize(paragraph))]
         if not present:
             continue
-        text = _window(line, present[0])
+        text = _window(paragraph, present[0])
         if not text or any(item["text"] == text for item in found):
             continue
-        found.append({"path": page.rel, "line": offset + number,
+        at = paragraph.lower().find(present[0].lower())
+        found.append({"path": page.rel, "line": offset + _line_of(starts, max(0, at)),
                       "heading": heading, "text": text})
         if len(found) >= limit:
             break

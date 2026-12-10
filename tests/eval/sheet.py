@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Render the calibration sheet: ten answers, their passages, and a yes/no per row.
+"""Render the calibration sheet: ten answers, and one question per answer.
 
-The sheet is generated from the fixture and the engine, never hand-edited, so it always shows
-what the code does today. Write it wherever the person can actually open it — on a machine
-whose browser runs outside this filesystem, that is a shared folder, not the repository path.
+The sheet is a form, not a report. The only thing the person is asked is whether the quoted
+text would let them answer the question; the metric stays hidden until the row is answered,
+because a number on screen is an anchor and this sheet exists to find out whether the number
+agrees with a person.
 
-    python3 tests/eval/sheet.py                        # writes docs/labels-sheet.html
-    python3 tests/eval/sheet.py --out ~/Downloads/labels.html
-    python3 tests/eval/sheet.py --open /mnt/c/Users/me/Downloads/chak-labels.html
+    python3 tests/eval/sheet.py --open /mnt/c/Users/borja/Downloads/chak-labels.html
 """
 
 from __future__ import annotations
@@ -32,30 +31,41 @@ VAULT = HERE / "vault"
 SHEET = REPO / "docs" / "labels-sheet.html"
 
 STYLE = """
-:root { --bg:#0a0a0a; --fg:#d4d4d4; --dim:#8a8a8a; --pink:#de73be; --line:#1f1f1f; --card:#111; }
-body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
-main { max-width:960px; margin:0 auto; padding:40px 24px 80px; }
-h1 { font-size:28px; margin:0 0 8px; letter-spacing:-.02em; } h1 span { color:var(--pink); }
-p.lead { color:var(--dim); margin:0 0 24px; }
-.how { border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:0 0 28px; background:#0d0d0d; font-size:15px; }
-.how code { color:var(--pink); font-family:ui-monospace,SFMono-Regular,monospace; font-size:13.5px; }
-.card { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:18px 20px; margin:0 0 18px; }
-.head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
-.head h2 { font-size:17px; margin:0; font-weight:600; flex:1 1 320px; }
-.n { color:var(--dim); font-variant-numeric:tabular-nums; }
-.badge { font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; padding:3px 9px; border-radius:99px; border:1px solid; }
-.badge.ok { color:#7ee787; border-color:#2b4a33; } .badge.mid { color:#e3b341; border-color:#4a3c1d; } .badge.none { color:#ff7b72; border-color:#4a2523; }
-.meta { color:var(--dim); font-size:13.5px; margin:8px 0 14px; font-variant-numeric:tabular-nums; }
-.passage { margin:0 0 12px; }
-.where { color:var(--pink); font-family:ui-monospace,SFMono-Regular,monospace; font-size:12.5px; margin-bottom:4px; }
-blockquote { margin:0; padding:8px 12px; border-left:2px solid #333; color:#c6c6c6; background:#0c0c0c; font-size:14.5px; }
-.empty { color:#ff7b72; font-size:14px; border-left:2px solid #4a2523; padding:8px 12px; }
-.judge { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:14px; color:var(--dim); }
-.judge span { flex:1 1 380px; }
-.judge label { cursor:pointer; padding:4px 10px; border:1px solid var(--line); border-radius:8px; }
-.judge input { accent-color:var(--pink); margin-right:6px; }
-#out { width:100%; height:220px; margin-top:12px; background:#0d0d0d; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:12px; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; }
-#status { color:var(--pink); font-size:14px; margin-top:8px; }
+:root { --bg:#0a0a0a; --fg:#e6e6e6; --dim:#8f8f8f; --pink:#de73be; --line:#242424; --card:#121212; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:820px; margin:0 auto; padding:44px 24px 90px; }
+h1 { font-size:30px; margin:0 0 10px; letter-spacing:-.02em; }
+h1 span { color:var(--pink); }
+p.lead { color:var(--dim); margin:0 0 30px; font-size:16.5px; }
+.how { border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:0 0 30px; background:#0f0f0f; }
+.how p { margin:0 0 10px; }
+.how p:last-child { margin:0; }
+.how b { color:#fff; }
+.how code { color:var(--pink); font-family:ui-monospace,SFMono-Regular,monospace; font-size:14px; }
+.example { border:1px dashed var(--line); border-radius:10px; padding:12px 16px; margin:12px 0 0; font-size:15px; color:var(--dim); }
+.example b { color:var(--fg); }
+.card { border:1px solid var(--line); border-radius:14px; background:var(--card); padding:22px; margin:0 0 20px; }
+.card.done { border-color:#2f3f33; }
+.step { color:var(--dim); font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 6px; }
+.q { font-size:20px; font-weight:600; margin:0 0 14px; line-height:1.35; }
+.found { font-size:13.5px; color:var(--dim); margin:0 0 8px; }
+.where { color:var(--pink); font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; }
+blockquote { margin:0 0 10px; padding:12px 14px; border-left:3px solid #3a3a3a; background:#0b0b0b; color:#d0d0d0; font-size:16px; border-radius:0 8px 8px 0; }
+.ask { font-size:16.5px; font-weight:600; margin:18px 0 10px; color:#fff; }
+.choices { display:flex; gap:12px; flex-wrap:wrap; }
+.choice { cursor:pointer; border:1px solid var(--line); background:#0d0d0d; color:var(--fg); border-radius:10px; padding:12px 18px; font-size:16px; font-family:inherit; }
+.choice:hover { border-color:#3a3a3a; }
+.choice.yes.on { border-color:#2ea043; background:#0f1c13; color:#7ee787; }
+.choice.no.on { border-color:#a23b35; background:#1d1110; color:#ff9d95; }
+.reveal { display:none; margin:14px 0 0; color:var(--dim); font-size:14px; }
+.card.done .reveal { display:block; }
+.reveal b { color:var(--fg); font-variant-numeric:tabular-nums; }
+.footer { border:1px solid var(--line); border-radius:12px; padding:18px 20px; background:#0f0f0f; margin-top:26px; }
+.footer h2 { font-size:17px; margin:0 0 10px; }
+#status { color:var(--pink); font-size:15px; margin:10px 0 0; }
+#out { width:100%; height:200px; margin-top:12px; background:#0b0b0b; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:12px; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; }
+.copy { cursor:pointer; border:1px solid var(--pink); color:var(--pink); background:transparent; border-radius:8px; padding:8px 14px; font:inherit; font-size:14px; }
 """
 
 SCRIPT = """
@@ -63,25 +73,44 @@ const rows = %s;
 function refresh() {
   const picks = {};
   rows.forEach(r => {
-    const el = document.querySelector(`input[name="q${r.n}"]:checked`);
-    if (el) picks[r.n] = el.value;
+    const on = document.querySelector(`button.choice[data-row="${r.n}"].on`);
+    picks[r.n] = on ? on.dataset.value : "";
+    document.querySelector(`.card[data-row="${r.n}"]`).classList.toggle('done', Boolean(on));
   });
-  const lines = ["| # | question | verdict | metric | hand (yes or no) |", "|---|---|---|---|---|"];
+  const lines = ["| # | question | metric | hand (sí or no) |", "|---|---|---|---|"];
   rows.forEach(r => {
-    lines.push(`| ${r.n} | ${r.q} | ${r.v} | ${r.m} | ${picks[r.n] || "fill"} |`);
+    lines.push(`| ${r.n} | ${r.q} | ${r.m} | ${picks[r.n]} |`);
   });
   document.getElementById("out").value = lines.join("\\n");
-  const done = Object.keys(picks).length;
-  document.getElementById("status").textContent = `${done}/${rows.length} marcadas` +
-    (done === rows.length ? " — copia el bloque y corre calibrate.py" : "");
+  const done = Object.values(picks).filter(Boolean).length;
+  document.getElementById("status").textContent =
+    `${done} de ${rows.length} contestadas` + (done === rows.length
+      ? " — copia la tabla y corre calibrate.py" : "");
 }
-document.querySelectorAll('input[type=radio]').forEach(el => el.addEventListener('change', refresh));
+document.querySelectorAll('button.choice').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll(`button.choice[data-row="${btn.dataset.row}"]`)
+      .forEach(other => other.classList.remove('on'));
+    btn.classList.add('on');
+    refresh();
+  });
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = document.getElementById('out').value;
+  try {
+    await navigator.clipboard.writeText(text);
+    document.getElementById('status').textContent = 'tabla copiada al portapapeles';
+  } catch (err) {
+    document.getElementById('out').select();
+    document.getElementById('status').textContent = 'selecciona y copia a mano (Ctrl+C)';
+  }
+});
 refresh();
 """
 
 
 def rows_of_sheet():
-    """The questions in labels.md, answered today, with what each one actually quotes."""
+    """The ten rows of labels.md, answered today, with only the best note's quotes."""
     config = vault.Config(root=VAULT)
     out = []
     for line in (HERE / "labels.md").read_text(encoding="utf-8").splitlines():
@@ -92,82 +121,96 @@ def rows_of_sheet():
             continue
         question = cells[1]
         payload, _code = answer.solve(VAULT, config, question)
-        share = evidence.evidence_share(payload, question)
+        matches = payload["matches"]
+        top = matches[0] if matches else {"note": "", "passages": []}
         out.append({
             "n": int(cells[0]),
             "question": question,
             "verdict": payload["verdict"],
-            "coverage": payload["coverage"],
-            "metric": "%.3f" % share,
-            "matches": [{"note": match["note"], "passages": match.get("passages") or []}
-                        for match in payload["matches"][:3]],
+            "metric": "%.3f" % evidence.evidence_share(payload, question),
+            "note": top.get("note") or "",
+            "passages": [{"line": passage["line"], "heading": passage["heading"],
+                          "text": passage["text"]} for passage in (top.get("passages") or [])],
+            "more": max(0, len(matches) - 1),
         })
     return out
 
 
 def card(row):
-    tone = {"covered": "ok", "partial": "mid", "no coverage": "none"}.get(row["verdict"], "none")
-    passages = []
-    for match in row["matches"]:
-        for passage in match["passages"]:
-            heading = " § " + html.escape(passage["heading"]) if passage["heading"] else ""
-            passages.append(
-                '<div class="passage"><div class="where">%s:%d%s</div><blockquote>%s</blockquote></div>'
-                % (html.escape(passage["path"]), passage["line"], heading,
-                   html.escape(passage["text"])))
-    if not passages:
-        passages.append('<div class="empty">sin pasajes citados — el veredicto dice que hay '
-                        'algo y la respuesta no cita nada</div>')
-    notes = ", ".join(html.escape(match["note"]) for match in row["matches"]) or "—"
+    quotes = "".join(
+        '<div class="found">línea %d%s</div><blockquote>%s</blockquote>'
+        % (passage["line"], " · " + html.escape(passage["heading"]) if passage["heading"] else "",
+           html.escape(passage["text"]))
+        for passage in row["passages"]) or '<blockquote>esta nota no trae ningún pasaje</blockquote>'
+    more = ('<div class="found">y %d nota(s) más, que no se muestran aquí</div>' % row["more"]
+            if row["more"] else "")
     return """
-    <section class="card">
-      <div class="head"><span class="n">%d</span><h2>%s</h2><span class="badge %s">%s</span></div>
-      <div class="meta">coverage %.2f · métrica de evidencia <b>%s</b> · notas: %s</div>
-      %s
-      <div class="judge">
-        <span>¿Los pasajes aportan evidencia que no tenías ya por la lista de notas?</span>
-        <label><input type="radio" name="q%d" value="yes"> sí</label>
-        <label><input type="radio" name="q%d" value="no"> no</label>
-      </div>
-    </section>""" % (row["n"], html.escape(row["question"]), tone, html.escape(row["verdict"]),
-                      row["coverage"], row["metric"], notes, "".join(passages),
-                      row["n"], row["n"])
+<section class="card" data-row="%d">
+  <div class="step">Pregunta %d de 10</div>
+  <h2 class="q">%s</h2>
+  <div class="found">El buscador dice que responde esta nota: <span class="where">%s</span></div>
+  %s
+  %s
+  <div class="ask">¿Con este texto podrías contestar a la pregunta?</div>
+  <div class="choices">
+    <button class="choice yes" data-row="%d" data-value="sí">Sí, me sirve para contestar</button>
+    <button class="choice no" data-row="%d" data-value="no">No, no me sirve</button>
+  </div>
+  <div class="reveal">Lo que mide la máquina para esta respuesta: <b>%s</b>. Estaba oculto hasta
+  ahora para no condicionarte; si no coincide contigo, es justo el dato que buscamos.</div>
+</section>""" % (row["n"], row["n"], html.escape(row["question"]), html.escape(row["note"] or "—"),
+                 quotes, more, row["n"], row["n"], row["metric"])
 
 
 def render(rows):
     cards = "".join(card(row) for row in rows)
-    payload = json.dumps([{"n": row["n"], "q": row["question"], "v": row["verdict"],
-                           "m": row["metric"]} for row in rows], ensure_ascii=False)
+    payload = json.dumps([{"n": row["n"], "q": row["question"], "m": row["metric"]}
+                          for row in rows], ensure_ascii=False)
     return """<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Chak-shu · hoja de calibración</title>
+<html lang="es"><head><meta charset="utf-8"><title>Chak-shu · diez respuestas que juzgar</title>
 <style>%s</style></head><body><main>
-<h1>Chak-shu · <span>hoja de calibración</span></h1>
-<p class="lead">Diez respuestas del fixture, ninguna de ellas reservada. Esto decide si la métrica
-de evidencia se publica o se tira.</p>
+<h1>Diez respuestas de tu buscador, <span>para juzgar</span></h1>
+<p class="lead">Esto no es un examen: es un control de calidad de una medida automática. Tú solo
+haces de juez, una respuesta cada vez, sin cuentas ni vocabulario técnico.</p>
+
 <div class="how">
-<b>Qué estás juzgando.</b> «sí» = los pasajes citados te dan evidencia que <i>no</i> tenías ya
-por la lista de notas (path, título, score). «no» = el veredicto podrá ser correcto, pero lo
-citado no añade nada.<br><br>
-Cuando termines los diez, copia el bloque de abajo en <code>tests/eval/labels.md</code> y corre
-<code>python3 tests/eval/calibrate.py</code>. Con 10/10 imprime el acuerdo y lista cada
-desacuerdo; con menos, se niega a publicar nada.
+  <p><b>Qué haces en cada tarjeta.</b> Arriba está la pregunta que se le hizo al buscador y el
+  texto que encontró. Abajo, una sola pregunta para ti. Dos botones, uno u otro, nada más.</p>
+  <p><b>Qué significa «me sirve».</b> Que leyendo lo citado puedes contestar, aunque sea con una
+  frase. No importa si el estilo es malo, si es corto o si la nota era la correcta: solo si el
+  texto <i>dice</i> algo que responde.</p>
+  <p><b>Qué NO tienes que hacer.</b> No compares números ni leas las notas enteras. El número
+  aparece al final de cada tarjeta y solo después de que contestes: si no coincide contigo, eso
+  es exactamente el hallazgo.</p>
+  <div class="example">
+    <b>Ejemplo que sirve:</b> «How do we back up the database?» → el texto dice «restic takes an
+    encrypted snapshot every night, kept for thirty days» → <b>sí</b>.<br>
+    <b>Ejemplo que no sirve:</b> «How do we rotate the restic key?» → el texto dice «backups run
+    every night at 03:00» → habla de copias, no de rotar la clave → <b>no</b>.
+  </div>
 </div>
+
 %s
-<div class="how">
-<b>Filas para labels.md</b>
-<textarea id="out" readonly></textarea>
-<div id="status">0/%d marcadas</div>
+
+<div class="footer">
+  <h2>Cuando termines las diez</h2>
+  <p>Pulsa copiar y pega la tabla en <code>tests/eval/labels.md</code>, sustituyendo la que hay.
+  Luego corre <code>python3 tests/eval/calibrate.py</code>: con las diez contesta el acuerdo y
+  lista cada desacuerdo; con menos, se niega a publicar nada.</p>
+  <button class="copy" id="copy">Copiar la tabla</button>
+  <div id="status">0 de 10 contestadas</div>
+  <textarea id="out" readonly></textarea>
 </div>
 </main>
 <script>%s</script>
-</body></html>""" % (STYLE, cards, len(rows), SCRIPT % payload)
+</body></html>""" % (STYLE, cards, SCRIPT % payload)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Render the calibration sheet")
     parser.add_argument("--out", default=str(SHEET))
     parser.add_argument("--open", default=None,
-                        help="also write a copy here and open it with the browser on this machine")
+                        help="also write a copy here, for a browser that cannot read this filesystem")
     args = parser.parse_args(argv)
     page = render(rows_of_sheet())
     target = Path(args.out).expanduser()
@@ -179,13 +222,13 @@ def main(argv=None):
         copy.parent.mkdir(parents=True, exist_ok=True)
         copy.write_text(page, encoding="utf-8")
         print("copy:  %s" % copy)
-        opener = "explorer.exe" if str(copy).startswith("/mnt/c") else "xdg-open"
+        windows = str(copy).startswith("/mnt/c/")
+        command = ["explorer.exe", str(copy).replace("/mnt/c", "C:")] if windows else ["xdg-open", str(copy)]
         try:
-            subprocess.Popen([opener, str(copy)] if opener != "explorer.exe"
-                             else ["explorer.exe", str(copy).replace("/mnt/c", "C:")])
-            print("opened with %s" % opener)
+            subprocess.Popen(command)
+            print("opened with %s" % command[0])
         except OSError as exc:
-            print("could not open: %s" % exc)
+            print("could not open automatically: %s" % exc)
     return 0
 
 
