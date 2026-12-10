@@ -5,7 +5,7 @@
 # Chak-shu
 
 **An answer you can check, or an honest no.** Ask your Markdown vault a question and get the
-notes that answer it, with the line to cite, and one word you cannot fake: whether they answer
+notes that answer it with the line to cite, plus one word you cannot fake: whether they answer
 it at all.
 
 > The only search that says no.
@@ -41,16 +41,16 @@ coverage: partial — related notes, none answers this. Say what they cover, and
 is outside the notes. (1/2 terms · best note 0.50)
 ```
 
-That second line is the whole point. Every search tool in this space returns a list and shuts
-up; an agent then builds an answer on notes that only half-match, and nothing in the loop says
-stop. Chak-shu says stop.
+That second line is the whole point. A search tool returns a list and stops there; the agent
+builds an answer on notes that only half-match and nothing in the loop says no. Chak-shu says
+no.
 
 ## What it does
 
 - Walks a folder of Markdown: any vault, nested, frontmatter, headings, wikilinks.
 - Ranks the notes against the **whole question**, not a keyword salad.
 - Returns path, line and a quotable snippet, so the answer can be cited.
-- Prints a verdict — `covered`, `partial` or `none` — and exits `0`, `2` or `3`, so a hook or a
+- Prints a verdict (`covered`, `partial` or `none`) and exits `0`, `2` or `3`, so a hook or a
   script can act on it.
 
 ## What it refuses
@@ -104,14 +104,14 @@ recall@1 0.88 · answer precision 0.88 · abstention 0.88 · false coverage 0.12
 verdict accuracy 0.75 (three classes, exact)
 ```
 
-The four disagreements are named in [docs/eval.md](docs/eval.md). No other project in this
-space publishes how often it claims an answer it does not have.
+The four disagreements are named in [docs/eval.md](docs/eval.md). The number that matters is
+there too: false coverage 0.12.
 
 ## Docs
 
 | | |
 |---|---|
-| [coverage](docs/coverage.md) | how the verdict is computed, and why the threshold is 0.6 |
+| [coverage](docs/coverage.md) | how the verdict is computed and why the threshold is 0.6 |
 | [eval](docs/eval.md) | the sixteen questions and every failure |
 | [skill](skill/README.md) | the page on its own, no plugin, no Medha |
 | [hermes](hermes/README.md) | the plugin, its tool, the optional hook |
@@ -119,7 +119,7 @@ space publishes how often it claims an answer it does not have.
 
 ## Status
 
-0.2.0 — 16 tests, one eval, run daily against a 972-note vault. Python 3.10+, standard library
+0.2.0: 16 tests, one eval, run daily against a 972-note vault. Python 3.10+, standard library
 only, Linux, macOS and Windows. One file of logic, three doors: CLI, skill, plugin.
 
 ## License
