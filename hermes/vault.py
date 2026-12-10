@@ -27,14 +27,14 @@ class Config:
     """Every setting the engine reads, in one immutable object."""
 
     root: Path
-    registry: str = "wiki/ontology.md"
-    meta: tuple[str, ...] = ("wiki/log.md", "wiki/catalog.md", "wiki/tag-index.md",
-                             "wiki/roadmap.md", "wiki/ontology.md")
-    meta_prefix: tuple[str, ...] = ("wiki/logs/", "wiki/lint-reports/", "wiki/briefs/")
-    private_prefixes: tuple[str, ...] = ("private/",)
+    registry: str = ".chak-registry.md"
+    meta: tuple[str, ...] = ()
+    meta_prefix: tuple[str, ...] = ()
+    private_prefixes: tuple[str, ...] = ()
     index_dir: str = ".chak-index"
     page_roots: tuple[str, ...] = ()
-    skip_dirs: tuple[str, ...] = (".obsidian", ".git", "templates", ".chak-index")
+    skip_dirs: tuple[str, ...] = (".git", ".obsidian", ".trash", ".chak-index")
+    duplicates: str = "skip"
 
 
 class Page:
@@ -143,18 +143,25 @@ def _group(values: dict[str, str], key: str, default: tuple[str, ...]) -> tuple[
     return _csv(raw) if raw else default
 
 
-def load_config(root=None) -> Config:
-    """The vault, first match wins: `root`, `$CHAKSHU_ROOT`, the config file, the cwd."""
-    values = _read_config(CONFIG_PATH)
+def load_config(root=None, path=None) -> Config:
+    """The vault, first match wins: `root`, `$CHAKSHU_ROOT`, the config file, the cwd.
+
+    Every rule about *which* notes count — generated pages, private folders, page roots, the
+    registry — comes from that file. None of it is a default: this module knows about Markdown
+    and nothing about the layout of any particular vault.
+    """
+    values = _read_config(Path(path).expanduser() if path else CONFIG_PATH)
     base = Config(root=_resolve_root(root, values))
     return Config(
         root=base.root,
         registry=_text(values, "registry", base.registry),
         meta=_group(values, "meta", base.meta),
+        meta_prefix=_group(values, "meta_prefix", base.meta_prefix),
         private_prefixes=_group(values, "private", base.private_prefixes),
         index_dir=_text(values, "index", base.index_dir),
         page_roots=_group(values, "roots", base.page_roots),
         skip_dirs=_group(values, "skip", base.skip_dirs),
+        duplicates=_text(values, "duplicates", base.duplicates),
     )
 
 
@@ -168,9 +175,11 @@ def write_config(cfg: Config, path=None) -> Path:
         f"vault: {cfg.root}",
         f"registry: {cfg.registry}",
         f"meta: {', '.join(cfg.meta)}",
+        f"meta_prefix: {', '.join(cfg.meta_prefix)}",
         f"private: {', '.join(cfg.private_prefixes)}",
         f"index: {cfg.index_dir}",
         f"skip: {', '.join(cfg.skip_dirs)}",
+        f"duplicates: {cfg.duplicates}",
     ]
     if cfg.page_roots:
         lines.append(f"roots: {', '.join(cfg.page_roots)}")
@@ -194,6 +203,8 @@ def is_meta(rel: str, config: Config) -> bool:
 
 
 def _skip(rel: str, config: Config, private: bool) -> bool:
+    if Path(rel).name.startswith("."):
+        return True
     parts = rel.split("/")
     if any(part in config.skip_dirs or part.startswith(".") for part in parts[:-1]):
         return True
@@ -202,7 +213,7 @@ def _skip(rel: str, config: Config, private: bool) -> bool:
     index_dir = config.index_dir.rstrip("/")
     if index_dir and (rel == index_dir or rel.startswith(index_dir + "/")):
         return True
-    return is_sync_conflict(rel)
+    return config.duplicates != "read" and is_sync_conflict(rel)
 
 
 def _walk(base: Path, root: Path, config: Config, private: bool) -> list[Path]:

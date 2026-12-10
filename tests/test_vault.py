@@ -60,7 +60,14 @@ body
 
 @pytest.fixture
 def config(store):
-    return vault.Config(root=store)
+    return vault.Config(
+        root=store,
+        registry="wiki/ontology.md",
+        meta=("wiki/log.md", "wiki/catalog.md", "wiki/tag-index.md", "wiki/ontology.md"),
+        meta_prefix=("wiki/logs/",),
+        private_prefixes=("private/",),
+        skip_dirs=(".git", ".obsidian", "templates", ".chak-index"),
+    )
 
 
 def page(pages, rel):
@@ -120,18 +127,42 @@ def test_settings_file_carries_the_other_fields(monkeypatch, tmp_path):
     assert cfg.page_roots == ("notes", "wiki")
 
 
-def test_defaults_survive_an_empty_settings_file(monkeypatch, tmp_path):
+def test_no_rule_belongs_to_any_particular_vault(monkeypatch, tmp_path):
     isolate(monkeypatch, tmp_path, f"vault: {tmp_path}\n")
     cfg = vault.load_config()
-    assert cfg.registry == "wiki/ontology.md"
-    assert cfg.meta_prefix == ("wiki/logs/", "wiki/lint-reports/", "wiki/briefs/")
-    assert cfg.skip_dirs == (".obsidian", ".git", "templates", ".chak-index")
+    assert cfg.registry == ".chak-registry.md"
+    assert cfg.meta == ()
+    assert cfg.meta_prefix == ()
+    assert cfg.private_prefixes == ()
+    assert cfg.page_roots == ()
+    assert cfg.duplicates == "skip"
+    assert cfg.skip_dirs == (".git", ".obsidian", ".trash", ".chak-index")
+
+
+def test_every_vault_rule_comes_from_the_settings_file(monkeypatch, tmp_path):
+    isolate(monkeypatch, tmp_path, "\n".join([
+        f"vault: {tmp_path}",
+        "registry: house/registry.md",
+        "meta: house/log.md, house/index.md",
+        "meta_prefix: house/logs/",
+        "private: secret/",
+        "roots: notes, house",
+        "duplicates: read",
+        "",
+    ]))
+    cfg = vault.load_config()
+    assert cfg.registry == "house/registry.md"
+    assert cfg.meta == ("house/log.md", "house/index.md")
+    assert cfg.meta_prefix == ("house/logs/",)
+    assert cfg.private_prefixes == ("secret/",)
+    assert cfg.page_roots == ("notes", "house")
+    assert cfg.duplicates == "read"
 
 
 def test_write_config_round_trips(tmp_path, store, monkeypatch):
     original = vault.Config(root=store, registry="reg.md", meta=("one.md",),
-                            private_prefixes=("secret/",), index_dir=".idx",
-                            page_roots=("notes",))
+                            meta_prefix=("logs/",), private_prefixes=("secret/",),
+                            index_dir=".idx", page_roots=("notes",), duplicates="read")
     target = tmp_path / "written" / "config.md"
     assert vault.write_config(original, target) == target
     monkeypatch.setattr(vault, "CONFIG_PATH", target)

@@ -28,7 +28,7 @@ GATE = 0.35
 
 @dataclass(frozen=True)
 class Settings:
-    home: str = "~/.hermes/hermes-jev-skills"
+    home: str = ""
     passage_chars: int = 900
     private_chars: int = 300
     threshold: float = 0.5
@@ -84,7 +84,7 @@ def _prefixes(private_prefixes: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def passage(root, rel: str, settings: Settings,
-            private_prefixes: tuple[str, ...] = ("private/",)) -> str:
+            private_prefixes: tuple[str, ...] = ()) -> str:
     """The text Jev may see for one note, or '' when privacy forbids any."""
     rel = str(rel or "").replace("\\", "/")
     if rel.startswith("./"):
@@ -121,7 +121,7 @@ def _unavailable(error, withheld: list) -> dict:
 
 
 def jev_rerank(query: str, matches, root, settings: Settings,
-               private_prefixes: tuple[str, ...] = ("private/",)) -> dict:
+               private_prefixes: tuple[str, ...] = ()) -> dict:
     """Score the shortlisted notes with Jev. Never raises; never blocks the answer."""
     withheld: list[str] = []
     try:

@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -54,10 +56,19 @@ def run_reference(reference: Path, question: str) -> dict:
             "code": proc.returncode}
 
 
-def run_ours(vault: Path, question: str) -> dict:
-    proc = subprocess.run([sys.executable, str(REPO / "hermes" / "cli.py"), "ask", question,
-                           "--root", str(vault), "--json", "--no-cache"],
-                          capture_output=True, text=True, timeout=600)
+def run_ours(vault: Path, question: str, config=None, generic=False) -> dict:
+    command = [sys.executable, str(REPO / "hermes" / "cli.py"), "ask", question,
+               "--root", str(vault), "--json", "--no-cache"]
+    env = None
+    if config:
+        command += ["--config", str(config)]
+    if generic:
+        home = tempfile.mkdtemp(prefix="chak-parity-home-")
+        env = dict(os.environ, HOME=home)
+        for key in list(env):
+            if key.startswith("CHAK"):
+                del env[key]
+    proc = subprocess.run(command, capture_output=True, text=True, timeout=600, env=env)
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError:
@@ -88,6 +99,10 @@ def main(argv=None) -> int:
     parser.add_argument("--vault", required=True)
     parser.add_argument("--reference", default=str(DEFAULT_REFERENCE))
     parser.add_argument("--query", action="append", default=[])
+    parser.add_argument("--config", default=None,
+                        help="settings file with this vault's own rules")
+    parser.add_argument("--generic", action="store_true",
+                        help="run the ported engine with no settings file at all")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     vault = Path(args.vault).expanduser().resolve()
@@ -96,7 +111,8 @@ def main(argv=None) -> int:
 
     rows, failures = [], 0
     for question in questions:
-        row = compare(question, run_reference(reference, question), run_ours(vault, question))
+        row = compare(question, run_reference(reference, question),
+                      run_ours(vault, question, config=args.config, generic=args.generic))
         rows.append(row)
         if not row["same_verdict"]:
             failures += 1

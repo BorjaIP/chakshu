@@ -38,6 +38,7 @@ USAGE = """chak — read-only recall over a folder of Markdown, with a verdict.
 
 Options for ask:
   --root PATH                a vault for this call
+  --config PATH              a settings file other than ~/.config/chakshu/config.md
   --json                     fields instead of text
   --context                  the block an agent runtime injects
   --rerank                   let Jev filter the shortlist (needs its key)
@@ -58,7 +59,7 @@ def _take(argv, flag, default=None):
 
 def _vault(argv):
     root = _take(argv, "--root")
-    return vault_mod.load_config(root)
+    return vault_mod.load_config(root, _take(argv, "--config"))
 
 
 def cmd_init(argv):
@@ -74,6 +75,10 @@ def cmd_registry_build(argv):
     pages = vault_mod.iter_pages(config.root, config)
     text = registry_mod.build_registry(pages)
     out = Path(config.root) / config.registry
+    if out.exists() and "--force" not in argv:
+        print("chak: %s already exists. A certified registry is hand-edited: pass --force to "
+              "replace it." % out, file=sys.stderr)
+        return 1
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     rows = sum(1 for line in text.splitlines() if line.startswith("| ") and "---" not in line)
@@ -102,7 +107,7 @@ def cmd_ask(argv):
     limit = int(_take(argv, "--limit", 5) or 5)
     min_coverage = float(_take(argv, "--min-coverage", answer.COVERED_AT) or answer.COVERED_AT)
 
-    consumed = {"--root", "--limit", "--min-coverage"}
+    consumed = {"--root", "--config", "--limit", "--min-coverage"}
     words, skip_value = [], False
     for arg in argv:
         if skip_value:

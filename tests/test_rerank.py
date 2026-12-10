@@ -50,6 +50,9 @@ def fake_jev(monkeypatch):
     return FAKE
 
 
+PRIVATE = ("private/",)
+
+
 def matches(*notes):
     return [{"note": note, "score": 3.0, "terms": ["chunk"]} for note in notes]
 
@@ -75,7 +78,7 @@ def test_settings_resolve_canonical_then_legacy(monkeypatch):
     assert settings.top_k == 9
     assert settings.order == "bm25"
     assert settings.privacy == "private-lead"
-    assert settings.home == str(Path("~/.hermes/hermes-jev-skills").expanduser())
+    assert settings.home == ""
 
 
 def test_settings_ignore_invalid_values(monkeypatch):
@@ -91,7 +94,7 @@ def test_settings_ignore_invalid_values(monkeypatch):
 def test_passage_public_and_private(vault):
     settings = rerank.Settings(home=str(FAKE), passage_chars=60, private_chars=20)
     public = rerank.passage(vault, "notes/public.md", settings)
-    private = rerank.passage(vault, "private/secret.md", settings)
+    private = rerank.passage(vault, "private/secret.md", settings, private_prefixes=PRIVATE)
     assert "public" in public and "title:" not in public and "---" not in public
     assert 0 < len(public) <= 60
     assert "private" in private
@@ -106,14 +109,15 @@ def test_passage_private_prefix_is_configurable(vault):
 
 def test_public_only_withholds_private(vault):
     settings = rerank.Settings(home=str(FAKE), privacy="public-only")
-    assert rerank.passage(vault, "private/secret.md", settings) == ""
+    assert rerank.passage(vault, "private/secret.md", settings, private_prefixes=PRIVATE) == ""
     assert rerank.passage(vault, "notes/public.md", settings)
 
 
 def test_everything_sends_the_full_passage(vault):
     settings = rerank.Settings(home=str(FAKE), privacy="everything",
                                passage_chars=60, private_chars=20)
-    assert len(rerank.passage(vault, "private/secret.md", settings)) > 20
+    assert len(rerank.passage(vault, "private/secret.md", settings,
+                              private_prefixes=PRIVATE)) > 20
 
 
 def test_passage_missing_file_is_empty(vault):
@@ -158,7 +162,7 @@ def test_private_note_leaves_as_its_lead(vault, fake_jev):
 
     settings = rerank.Settings(home=str(FAKE), passage_chars=200, private_chars=20)
     rerank.jev_rerank("chunking", matches("notes/public.md", "private/secret.md"), vault,
-                      settings)
+                      settings, private_prefixes=PRIVATE)
     sent = fake.CALLS[-1]["texts"]
     assert 0 < len(sent["private/secret.md"]) <= 20
     assert len(sent["notes/public.md"]) > 20
@@ -167,14 +171,15 @@ def test_private_note_leaves_as_its_lead(vault, fake_jev):
 def test_public_only_withholding_is_reported(vault, fake_jev):
     settings = rerank.Settings(home=str(FAKE), privacy="public-only")
     outcome = rerank.jev_rerank("chunking", matches("notes/public.md", "private/secret.md"),
-                                vault, settings)
+                                vault, settings, private_prefixes=PRIVATE)
     assert outcome["status"] == "ok"
     assert outcome["withheld"] == ["private/secret.md"]
 
 
 def test_no_sendable_passage_is_skipped(vault, fake_jev):
     settings = rerank.Settings(home=str(FAKE), privacy="public-only")
-    outcome = rerank.jev_rerank("chunking", matches("private/secret.md"), vault, settings)
+    outcome = rerank.jev_rerank("chunking", matches("private/secret.md"), vault, settings,
+                                private_prefixes=PRIVATE)
     assert outcome["status"] == "skipped"
     assert outcome["withheld"] == ["private/secret.md"]
 

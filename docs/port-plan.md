@@ -27,7 +27,10 @@ the port: [port-contract.md](port-contract.md).
 | 13 | Parity: same question, same verdict as `answerable.py`, on a labelled set | parent | done — 8/10, two corpus differences |
 | 14 | Anonymous user: a fixture vault, the four documented steps, from zero | parent | done — 7 tests |
 | 15 | Docs: README, SKILL.md, `skill/README.md`, `hermes/README.md`, plugin manifest | parent | done |
-| 16 | Commit on `feat/port-retrieval`; push and PR only on request | parent | pending |
+| 16 | Commit on `feat/port-retrieval`; push and PR only on request | parent | done — `dcedd9e` |
+| 17 | Strip every vault-specific default; rules come from one settings file | parent | done |
+| 18 | `tests/test_generality.py` — no vault folder, no absolute path, rules only from config | parent | done — 6 tests |
+| 19 | Parity twice: with this vault's rules, and with none | parent | done — 10/10 and 8/10 |
 
 ## Parity is the acceptance test
 
@@ -47,16 +50,48 @@ the port, not in the reference.
 
 ## Parity result, 10 questions on a 1,857-note vault
 
-8 of 10 verdicts identical. The two differences are scope, both verified by hand:
+Run against the reference implementation on the same vault, twice.
 
-| Question | Reference | Here | Cause |
+**With the vault's own rules supplied from the settings file: 9 of 10**, and **10 of 10** once
+`duplicates: read` is set — that is the only case where the two disagree, and it is a question
+the reference answers from three `wiki/log.sync-conflict-*` copies of one log. `skip` is the
+default here, so the honest line is "9/10 with the vault's rules, and the last one is the vault
+ranking duplicates", which is a defect the reference carries and this engine does not.
+
+**With no rules: 8 of 10.** Both differences are the rules doing their job:
+
+| Question | Reference | Generic | Cause |
 |---|---|---|---|
-| receta de paella valenciana | no coverage | partial | the reference never indexes the project tree where a note quotes the question in a table (`medha/chakshu/notes/coverage-verdict.md:25`) |
-| renaming the CLI to chak | covered | partial | the reference's top three matches are `wiki/log.sync-conflict-*`: one log, copied three times |
+| receta de paella valenciana | no coverage | partial | no page roots means it reads a project tree the reference never indexed, where a note quotes the question in a table (`medha/chakshu/notes/coverage-verdict.md:25`) |
+| what do I know about Kafka | covered | partial | the registry row that sends `kafka` to `notes/Kafka.md` is a setting; with none, the concept boost is gone and a long article outranks the short note |
 
 The first is the reference's own known failure, inverted (`what-the-lens-cannot-see`): a lens
-that does not look cannot say "not found". The second is a rule this port adds, and it changed a
-verdict on real data — which is the honest description of a stricter engine.
+that does not look cannot say "not found". The second is what a registry buys: without one, a
+concept word is worth 3.0 when the file happens to be named after it, and 0.0 when it does not.
+
+## Generic by construction
+
+The first version of this port had the reference vault baked in: `wiki/log.md` as a generated
+page, `private/` as the private folder, `wiki/ontology.md` as the registry. That is one person's
+layout, and a tool carrying it is that person's tool.
+
+Now `Config` starts empty: no meta files, no private prefixes, no page roots, and the registry
+default is `.chak-registry.md`, a name the tool invents rather than a folder it assumes. The
+rules live in `~/.config/chakshu/config.md` (or `--config FILE`) and are read, not shipped:
+
+```markdown
+vault: /mnt/e/Documents/pkm/pkm
+registry: wiki/ontology.md
+meta: wiki/log.md, wiki/catalog.md, wiki/tag-index.md, wiki/roadmap.md, wiki/ontology.md
+meta_prefix: wiki/logs/, wiki/lint-reports/, wiki/briefs/
+private: private/
+roots: notes, articles, wiki
+duplicates: skip
+```
+
+That file is not in this repository and never will be: it is the vault's business, which is the
+whole point. `duplicates: read` exists so the one rule that came from a Syncthing incident can
+be turned off by the person who does not have Syncthing.
 
 ## Deferred, on purpose (optimize after parity)
 

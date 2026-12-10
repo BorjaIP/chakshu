@@ -63,7 +63,7 @@ def note_index(root) -> dict[str, str]:
 
 
 def resolve_owner(raw: str, index: dict[str, str], root) -> str:
-    """`wiki/catalog` -> path; `Catalog` -> path by stem; empty when unknown."""
+    """A relative path, a bare title, or a stem -> the note that owns it; empty if unknown."""
     raw = (raw or "").strip().strip("`")
     if not raw:
         return ""

@@ -70,7 +70,12 @@ body
 
 @pytest.fixture
 def config(store):
-    return vault.Config(root=store)
+    return vault.Config(
+        root=store,
+        registry="wiki/ontology.md",
+        meta=("wiki/log.md",),
+        private_prefixes=("private/",),
+    )
 
 
 @pytest.fixture
@@ -79,7 +84,7 @@ def pages(store, config):
 
 
 def test_missing_registry_is_not_an_error(tmp_path):
-    config = vault.Config(root=tmp_path)
+    config = vault.Config(root=tmp_path, registry="wiki/ontology.md")
     assert registry.load_registry(tmp_path, config) == []
 
 
@@ -99,7 +104,7 @@ def test_rows_without_a_concept_are_skipped(tmp_path):
 | RAG | rag | notes/x |  |  |
 """)
     write(tmp_path, "notes/x.md", "body\n")
-    concepts = registry.load_registry(tmp_path, vault.Config(root=tmp_path))
+    concepts = registry.load_registry(tmp_path, vault.Config(root=tmp_path, registry="wiki/ontology.md"))
     assert [c["concept"] for c in concepts] == ["RAG"]
 
 
@@ -110,7 +115,7 @@ def test_broken_rows_are_skipped_gracefully(tmp_path):
 | Chunking | chunk | notes/x |
 """)
     write(tmp_path, "notes/x.md", "body\n")
-    concepts = registry.load_registry(tmp_path, vault.Config(root=tmp_path))
+    concepts = registry.load_registry(tmp_path, vault.Config(root=tmp_path, registry="wiki/ontology.md"))
     assert [c["concept"] for c in concepts] == ["Chunking"]
 
 

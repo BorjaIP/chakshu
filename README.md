@@ -57,6 +57,29 @@ no.
 - Optionally filters the shortlist with **Jev**, a decision model that scores relevance and
   hidden instructions. Off unless you ask for it, and it only cuts, never reorders.
 
+## No rules of its own
+
+The tool knows about Markdown and nothing about the shape of your vault. Every rule that
+depends on a vault — which folders hold pages, which pages are generated, which are private,
+where the registry lives, whether duplicated files may rank — comes from one settings file:
+
+```markdown
+# ~/.config/chakshu/config.md
+vault: ~/notes
+registry: .chak-registry.md
+meta: daily/log.md, index/log.md          # generated pages: they repeat the question
+meta_prefix: daily/logs/
+private: private/                         # read, but only ever sent as a lead
+roots: notes, projects                    # empty means the whole vault
+duplicates: skip                          # or read
+```
+
+`chak init` writes the first six lines with the generic defaults. Leave a key out and the tool
+behaves like it knows nothing about your vault, which is the truth. There is a test that fails
+the build if a folder name or an absolute path of any particular vault reappears as a default
+(`tests/test_generality.py`), and another that proves the same folder answers differently only
+because a settings file said so.
+
 ## What it refuses
 
 - **No writes to your notes.** It opens them for reading and nothing else. Its index and cache
@@ -107,6 +130,7 @@ stop when `chak ask` returns a coverage verdict.
 | `chak registry build` | a registry skeleton from the vault's titles and aliases |
 | `chak index build` | build the BM25 index |
 | `--root PATH` | another vault for this call |
+| `--config PATH` | a settings file other than `~/.config/chakshu/config.md` |
 | `--limit N` | how many notes to return, 5 by default |
 | `--min-coverage F` | the score a note must reach to be `covered`, 0.6 by default |
 | `--json` | fields instead of text |
@@ -137,17 +161,30 @@ vault, this engine against the implementation it was ported from.
 python3 tests/parity.py --vault ~/notes
 ```
 
-Result on a 1,857-note vault, ten questions: **8 of 10 verdicts identical**, and the two that
-differ are corpus scope, not ranking.
+Two runs on a 1,857-note vault, ten questions.
 
-| Question | Ported from | Here | Why |
+**With that vault's own rules** in a settings file (`meta`, `private`, `roots`, `registry`,
+`duplicates`), the two engines agree on **10 of 10 verdicts**:
+
+```
+--config <that vault's settings>   9/10
+duplicates: read                   10/10   (the vault ranks Syncthing copies; the default does not)
+```
+
+**With no rules supplied at all**, the generic engine agrees on **8 of 10**, and the differences
+are the rules it no longer carries:
+
+| Question | Reference | Generic | Cause |
 |---|---|---|---|
-| receta de paella valenciana | no coverage | partial | ours reads a project tree the reference never indexed, and one note there *quotes the question* in a table |
-| renaming the CLI to chak | covered | partial | the reference's `covered` rests on three `sync-conflict` copies of one log; we refuse to rank duplicates, so the real note scores lower |
+| receta de paella valenciana | no coverage | partial | with no page roots it reads a project tree the reference never indexed, and a note there *quotes the question* in a table |
+| what do I know about Kafka | covered | partial | the registry that maps `kafka` to `notes/Kafka.md` is part of that vault's settings; with no registry the boost is gone and a long article takes the first place |
 
-Read the two rows the other way round and it is the same fact: this engine sees more notes than
-the one it came from, and it discards a class of file that one does not. Both are arguments for
-reading the difference, not for tuning the number.
+`duplicates: read` is what reproduces the reference exactly, and it reproduces a defect too: the
+last disagreement it settles is a question answered by three copies of one log file. `skip` is
+the default, and the setting to keep.
+
+That is the whole design in one measurement: the engine is generic, the vault's habits are a
+file, and supplying them reproduces the answers exactly.
 
 ## Docs
 

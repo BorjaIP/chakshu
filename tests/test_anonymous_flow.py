@@ -114,7 +114,7 @@ def test_the_four_steps_work_from_nothing(vault):
 
     registry = run(home, "registry", "build")
     assert registry.returncode == 0, registry.stderr
-    assert (root / "wiki" / "ontology.md").exists()
+    assert (root / ".chak-registry.md").exists()
 
     built = run(home, "index", "build")
     assert built.returncode == 0, built.stderr
