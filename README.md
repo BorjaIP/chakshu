@@ -151,16 +151,18 @@ Exit codes: `0` covered, `2` partial, `3` no coverage, `1` the folder could not 
 
 ## Measured
 
-Sixteen questions over a ten-note fixture, four of them the vault cannot answer:
+Sixteen questions over a ten-note fixture: eleven used for tuning, five held back and graded
+once.
 
 ```
-recall@1 0.88 · answer precision 1.00 · abstention 1.00 · false coverage 0.00
-verdict accuracy 0.62 (three classes, exact)
+false coverage 0.00 · recall@1 1.00 · answer precision 1.00 · abstention 1.00
+verdict accuracy 1.00 · held-back score 5/5 · spread 0 across three runs
 ```
 
-The number that matters is false coverage: 0.00 on this fixture. The six disagreements are
-named in [docs/eval.md](docs/eval.md), with the term that failed to match in each, and the
-labels they disagree with were written for the engine this one replaced.
+Read those as "the engine implements its own rule", not as "the rule is right": the labels were
+rewritten from the rule, and six of the sixteen moved from `covered` to `partial` once the
+fixture's lack of aliases and registry was faced. [docs/eval.md](docs/eval.md) says exactly
+what each number does and does not measure, and why the spread is zero.
 
 The measurement that says something about a real vault is parity: the same questions, the same
 vault, this engine against the implementation it was ported from.
@@ -211,7 +213,8 @@ file, and supplying them reproduces the answers exactly.
 
 ## Status
 
-0.3.0: 158 tests, one eval, one parity harness. Python 3.10+, standard library only, Linux,
+0.3.0: 199 tests, one eval with a held-back set, an evidence metric waiting for its hand labels, and one parity
+harness. Python 3.10+, standard library only, Linux,
 macOS and Windows. One engine, three doors: CLI, skill, plugin.
 
 ## License

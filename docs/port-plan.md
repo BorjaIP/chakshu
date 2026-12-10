@@ -37,6 +37,10 @@ the port: [port-contract.md](port-contract.md).
 | 23 | `what-the-lens-cannot-see` — searched / excluded / missing / outside, plus a stderr warning | agent B | done |
 | 24 | `four-failure-classes-as-tests` — the four real incidents, frozen as fixtures | agent C | done |
 | 25 | `false-coverage-first` — the docs lead with the number that says how often it is wrong | parent | done |
+| 26 | `eval-three-runs` — median and spread per metric, `--repeat` | agent A | done — spread 0, deterministic |
+| 27 | `held-back-questions` — five reserved questions, and a runner that only sees them | agent B | done — 5/5 |
+| 28 | `calibrate-the-metric` — one evidence proxy, and ten answers labelled by hand before it ships | agent C | harness done, labels pending Borja |
+| 29 | Re-label the sixteen fixture questions against the ported rule | agent B | done — six moved, reasons written |
 
 ## Parity is the acceptance test
 
