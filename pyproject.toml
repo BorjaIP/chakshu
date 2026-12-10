@@ -18,7 +18,7 @@ classifiers = [
 ]
 
 [project.scripts]
-chakshu = "chakshu.cli:main"
+chak = "chakshu.cli:main"
 
 [tool.setuptools]
 package-dir = { "chakshu" = "hermes" }

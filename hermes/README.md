@@ -1,7 +1,7 @@
 # The Hermes plugin
 
-One tool, `chakshu_ask`, over the same algorithm as the CLI. No duplicate logic: `__init__.py`
-is the Hermes skin and `recall.py` is the whole brain.
+One tool, `chak_ask`, over the same algorithm as the CLI. No duplicate logic: `__init__.py` is
+the Hermes skin and `recall.py` is the whole brain.
 
 ## Install
 
@@ -23,7 +23,7 @@ or pass `root` on each call.
 
 | Tool | What it does |
 |---|---|
-| `chakshu_ask` | `question`, optional `root`, optional `limit`. Returns the notes with path and line, a quotable snippet, and `coverage: yes` or `none`. |
+| `chak_ask` | `question`, optional `root`, optional `limit`. Returns the notes with path and line, a quotable snippet, and a verdict: `covered`, `partial` or `none`. |
 
 It is read-only by construction: the module imports `pathlib`, `os` and `recall`, and nothing
 in that chain can write. It asks for no capabilities, opens no socket and starts no process.
@@ -51,5 +51,5 @@ hermes plugins config chakshu     # auto_hook: true
 
 ## Status
 
-0.1.0, and deliberately not submitted to the Hermes plugin catalogue yet. It is being
-iterated against a real 972-note vault first.
+0.2.0, and deliberately not submitted to the Hermes plugin catalogue yet. It is being iterated
+against a real 972-note vault first.

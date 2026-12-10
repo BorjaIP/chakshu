@@ -17,11 +17,11 @@ from pathlib import Path
 
 from . import recall
 
-TOOLSET = "chakshu"
+TOOLSET = "chak"
 CONFIG = Path.home() / ".config" / "chakshu" / "config.md"
 
 _ASK_SCHEMA = {
-    "name": "chakshu_ask",
+    "name": "chak_ask",
     "description": (
         "Look in the user's Markdown vault for the notes that answer a question, and report "
         "whether they answer it at all. Returns the notes with path and line to cite, plus a "
@@ -105,7 +105,7 @@ def make_handlers(ctx):
     def handle_ask(args):
         question = (args.get("question") or "").strip()
         if not question:
-            return json.dumps({"ok": False, "error": "chakshu_ask needs a question."})
+            return json.dumps({"ok": False, "error": "chak_ask needs a question."})
         try:
             payload = _ask(ctx, question, vault_path(ctx, args.get("root")),
                            int(args.get("limit") or 6))
@@ -135,7 +135,7 @@ def make_handlers(ctx):
 def register(ctx) -> None:
     """Register the tool and the hook (disabled by default)."""
     handle_ask, on_pre_llm_call = make_handlers(ctx)
-    ctx.register_tool(name="chakshu_ask", toolset=TOOLSET, schema=_ASK_SCHEMA,
+    ctx.register_tool(name="chak_ask", toolset=TOOLSET, schema=_ASK_SCHEMA,
                       handler=handle_ask, description=_ASK_SCHEMA["description"])
     ctx.register_hook("pre_llm_call", on_pre_llm_call)
 
