@@ -166,8 +166,12 @@ The measurement that says something about a real vault is parity: the same quest
 vault, this engine against the implementation it was ported from.
 
 ```bash
-python3 tests/parity.py --vault ~/notes
+python3 tests/parity.py --vault ~/notes --config ~/.config/chakshu/config.md
+python3 tests/parity.py --vault ~/notes --generic      # with no rules at all
 ```
+
+An error in either engine fails the check: a run that died says nothing about whether the two
+answer alike, and counting it as agreement would hide a broken measurement.
 
 Two runs on a 1,857-note vault, ten questions.
 

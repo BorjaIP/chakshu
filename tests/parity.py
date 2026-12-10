@@ -80,13 +80,19 @@ def run_ours(vault: Path, question: str, config=None, generic=False) -> dict:
 
 
 def compare(question: str, theirs: dict, ours: dict) -> dict:
+    """A verdict that only one engine could produce is a failure, and so is an error.
+
+    Two errors are not agreement: a run that died on a memory error says nothing about
+    whether the engines answer alike, and counting it as `ok` hides a broken measurement.
+    """
+    failed = "error" in (theirs.get("verdict"), ours.get("verdict"))
     return {
         "question": question,
         "reference": theirs.get("verdict"),
         "ours": ours.get("verdict"),
         "reference_coverage": theirs.get("coverage"),
         "our_coverage": ours.get("coverage"),
-        "same_verdict": theirs.get("verdict") == ours.get("verdict"),
+        "same_verdict": (not failed) and theirs.get("verdict") == ours.get("verdict"),
         "same_top": (theirs.get("matches") or [None])[0] == (ours.get("matches") or [None])[0],
         "reference_top": (theirs.get("matches") or [None])[0],
         "our_top": (ours.get("matches") or [None])[0],
